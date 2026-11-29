@@ -36,4 +36,5 @@ export function deliveryWindow(estimate: string, now: Date, cutoffHour: number) 
 }
 
 /** "Tue, 2 Dec" */
-export const shortDate = (date: Date) => date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+/** "Sat 3 Dec", with no comma. */
+export const shortDate = (date: Date) => date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");

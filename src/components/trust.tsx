@@ -2,13 +2,13 @@
 
 import type { ReactNode } from "react";
 import type { ProductPageContent, TrustIcon } from "@/data/site-content";
-import { CameraIcon, ChatIcon, CheckMark, GiftIcon, HeartIcon, LockIcon, PhoneIcon, ShieldIcon, StarIcon, TruckIcon } from "@/components/icons";
+import { CameraIcon, ChatIcon, CheckMark, GiftIcon, HeadsetIcon, HeartIcon, LockIcon, PhoneIcon, ShieldIcon, StarIcon, TruckIcon } from "@/components/icons";
 
 /** The icon the owner picked in the dashboard; "none" shows nothing. */
 export function Icon({ name, size = 22 }: { name: TrustIcon; size?: number }) {
   const icons: Record<TrustIcon, ReactNode> = {
     none: null, delivery: <TruckIcon size={size} />, breakage: <ShieldIcon size={size} />, secure: <LockIcon size={size} />, whatsapp: <ChatIcon size={size} />,
-    photo: <CameraIcon size={size} />, gift: <GiftIcon size={size} />, check: <CheckMark size={size} />, star: <StarIcon size={size} />, heart: <HeartIcon size={size} />, phone: <PhoneIcon size={size} />,
+    photo: <CameraIcon size={size} />, gift: <GiftIcon size={size} />, check: <CheckMark size={size} />, star: <StarIcon size={size} />, heart: <HeartIcon size={size} />, phone: <PhoneIcon size={size} />, support: <HeadsetIcon size={size} />,
   };
   return icons[name];
 }

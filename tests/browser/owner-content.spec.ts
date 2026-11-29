@@ -138,29 +138,31 @@ test.describe("product page follows the dashboard", () => {
   test("the number in stock stays hidden unless turned on", async ({ page }) => {
     await mockShop(page, { content: content({}, { lowStock: { threshold: 10, text: "Hurry! Only {count} left" } }) });
     await page.goto("/products/ganesh");
-    await expect(page.locator(".stock-message")).toHaveText("In stock");
+    await expect(page.locator(".stock-message")).toHaveCount(0);
     await expect(page.locator(".product-facts")).toContainText("In stock");
     await expect(page.getByText(/\b8\b.*(left|in stock)/)).toHaveCount(0);
   });
-  test("free delivery and the owner's delivery time show by the buy buttons", async ({ page }) => {
+  test("free delivery and the delivery dates sit in the place of \"In stock\", above Add to bag", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-01T05:00:00Z")); // Tuesday 10:30 in India
     await mockShop(page, { content: content() });
     await page.goto("/products/ganesh");
-    await expect(page.locator(".delivery-line")).toContainText("Free delivery across India. Order today, get it between Fri, 4 Dec – Wed, 9 Dec. Exact date depends on your PIN code.");
-    await expect(page.locator(".free-delivery-note")).toHaveCount(0);
-    await mockShop(page, { content: content({}, { delivery: { estimate: "5–8 business days", note: "", free: { show: false, text: "Free delivery across India" }, freeUnderStock: { show: true } }, deliveryDates: { show: false, cutoffHour: 14 } }) });
+    const line = page.locator(".detail-copy .delivery-line.compact");
+    await expect(line.locator(".free-delivery")).toHaveText("Free delivery across India");
+    await expect(line.locator(".delivery-when")).toHaveText("Estimated delivery Fri 4 Dec to Wed 9 Dec*");
+    await expect(line.locator("b.delivery-dates")).toHaveText(["Fri 4 Dec", "Wed 9 Dec"]);
+    await expect(line.locator(".delivery-note")).toHaveText("*Exact date depends on your PIN code. Carefully chosen, packed and shipped by us.");
+    await expect(page.locator(".detail-copy .delivery-line")).toHaveCount(1);
+    const [lineBox, addBox] = [await line.boundingBox(), await page.locator(".detail-add-button").boundingBox()];
+    expect(lineBox!.y).toBeLessThan(addBox!.y);
+    await mockShop(page, { content: content({}, { delivery: { estimate: "5–8 business days", note: "", free: { show: false, text: "Free delivery across India" } }, deliveryDates: { show: false, cutoffHour: 14 } }) });
     await page.goto("/products/ganesh");
-    await expect(page.locator(".delivery-line")).toHaveText("Delivered in 5–8 business days.");
-    await expect(page.locator(".free-delivery-note")).toHaveText("Free delivery across India");
+    await expect(line).toHaveText("Delivered in 5–8 business days.");
   });
-  test("the owner can hide \"In stock\", but stock warnings still show", async ({ page }) => {
-    await mockShop(page, { content: content({}, { inStock: { show: false } }) });
-    await page.goto("/products/ganesh");
-    await expect(page.locator(".detail-copy")).toBeVisible();
-    await expect(page.locator(".stock-message")).toHaveCount(0);
-    await mockShop(page, { content: content({}, { inStock: { show: false }, stockCount: { show: true }, lowStock: { threshold: 10, text: "Hurry! Only {count} left" } }) });
+  test("low and out of stock messages still show above the delivery line", async ({ page }) => {
+    await mockShop(page, { content: content({}, { stockCount: { show: true }, lowStock: { threshold: 10, text: "Hurry! Only {count} left" } }) });
     await page.goto("/products/ganesh");
     await expect(page.locator(".stock-message")).toHaveText("Hurry! Only 8 left");
+    await expect(page.locator(".delivery-line.compact")).toBeVisible();
   });
   test("tapping the rating scrolls to the Google reviews", async ({ page }) => {
     await mockShop(page, { content: content(), reviews: [review({})] });
