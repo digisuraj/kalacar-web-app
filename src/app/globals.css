@@ -474,8 +474,7 @@ button { color: inherit; }
 .quantity-label { color: var(--muted); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
 .in-cart-note { color: var(--muted); font-size: 13px; }
 .stock-message { margin: 0; font-size: 14px; font-weight: 600; }
-.free-delivery-note { display: flex; align-items: center; gap: 6px; margin: -4px 0 0; color: #3f6b3a; font-size: 14px; font-weight: 600; }
-.delivery-line .free-delivery { color: #3f6b3a; }
+.delivery-line .free-delivery { display: block; color: #3f6b3a; font-weight: 600; }
 .stock-message.ok { color: #3f6b3a; } .stock-message.low { color: #a45d12; } .stock-message.out { color: #a14636; }
 .buy-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .buy-buttons .detail-add-button { margin: 0; }
@@ -507,7 +506,12 @@ button { color: inherit; }
 /* Delivery line, highlights and specification cards */
 .delivery-line { display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 0; padding: 11px 12px; border: 1px solid var(--line); background: var(--page); color: var(--ink); font-size: 13px; line-height: 1.5; }
 .delivery-line svg { flex: none; color: var(--accent); margin-top: 1px; }
-.delivery-line b { font-weight: 600; }
+.delivery-line b { font-weight: 700; }
+.delivery-line .delivery-when { display: block; }
+.delivery-line .delivery-note { display: block; color: var(--muted); font-size: 12px; }
+/* Product page: small, no box, in the place of "In stock" */
+.delivery-line.compact { gap: 8px; margin: 0; padding: 0; border: 0; background: none; font-size: 14px; line-height: 1.45; }
+.delivery-line.compact svg { margin-top: 0; }
 .product-highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; margin: 22px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--ink); }
 .product-highlights li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
 .product-highlights svg { flex: none; margin-top: 2px; color: var(--accent); }
@@ -1617,7 +1621,7 @@ body { overflow-x: clip; }
 .tax-note { margin: 0; color: var(--muted); font-size: 12px; text-align: right; }
 .you-save { margin: 6px 0 0; padding: 7px 10px; border-radius: 6px; background: #e9f4e6; color: #2f5a2b; font-size: 13px; font-weight: 600; text-align: center; }
 :root[data-theme="dark"] .you-save { background: #1f3320; color: #b9dfb3; }
-:root[data-theme="dark"] .trust-mini-tick, :root[data-theme="dark"] .bag-totals .free-row span:last-child, :root[data-theme="dark"] .secure-checkout-title { color: #9fd296; }
+:root[data-theme="dark"] .trust-mini-tick, :root[data-theme="dark"] .bag-totals .free-row span:last-child, :root[data-theme="dark"] .secure-checkout-title, :root[data-theme="dark"] .delivery-line .free-delivery { color: #9fd296; }
 .delivery-dates { white-space: nowrap; }
 .payment-box { display: grid; gap: 8px; margin: 12px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
 .payment-box-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; }

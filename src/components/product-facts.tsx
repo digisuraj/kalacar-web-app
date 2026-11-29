@@ -41,27 +41,26 @@ export function useDeliveryWindow(page: ProductPageContent) {
   return range;
 }
 
-/** "Free delivery. Order today, get it between Tue, 2 Dec – Sat, 6 Dec." or, with dates off, "Delivered in 3–7 business days." */
-export function DeliveryLine({ page }: { page: ProductPageContent }) {
-  const { delivery } = page;
+/**
+ * Free delivery across India (green)
+ * Estimated delivery **Sat 3 Dec** to **Thu 8 Dec***
+ * *Exact date depends on your PIN code.
+ * With dates off, the second line is "Delivered in 3–7 business days." `compact` is the small version above Add to bag.
+ */
+export function DeliveryLine({ page, compact = false }: { page: ProductPageContent; compact?: boolean }) {
+  const { delivery, deliveryDates } = page;
   const dates = useDeliveryWindow(page);
-  return <p className="delivery-line"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M3 7h11v9H3z M14 10h4l3 3v3h-7 M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01" {...stroke} /></svg><span>
-    {delivery.free.show && <><b className="free-delivery">{delivery.free.text}.</b>{" "}</>}
-    {dates ? <><b><DatesText text={page.deliveryDates.text} from={shortDate(dates.from)} to={shortDate(dates.to)} /></b>{page.deliveryDates.note && <> {page.deliveryDates.note}</>}</> : <b>Delivered in {delivery.estimate}.</b>}
-    {delivery.note && <> {delivery.note}</>}
+  const note = [dates && deliveryDates.note ? `${deliveryDates.text.includes("*") ? "*" : ""}${deliveryDates.note}` : "", delivery.note].filter(Boolean).join(" ");
+  return <p className={compact ? "delivery-line compact" : "delivery-line"}><svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 18 : 20} height={compact ? 18 : 20}><path d="M3 7h11v9H3z M14 10h4l3 3v3h-7 M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01" {...stroke} /></svg><span>
+    {delivery.free.show && <span className="free-delivery">{delivery.free.text}</span>}
+    <span className="delivery-when">{dates ? <DatesText text={deliveryDates.text} from={shortDate(dates.from)} to={shortDate(dates.to)} /> : <>Delivered in <b>{delivery.estimate}</b>.</>}</span>
+    {note && <span className="delivery-note">{note}</span>}
   </span></p>;
 }
 
-/** The owner's dates sentence, with the dates kept on one line. */
+/** The owner's dates sentence, with each date in bold and kept on one line. */
 function DatesText({ text, from, to }: { text: string; from: string; to: string }) {
-  const parts = text.split(/(\{from\}\s*[–-]\s*\{to\}|\{from\}|\{to\})/);
-  return <>{parts.map((part, index) => /^\{from\}\s*[–-]\s*\{to\}$/.test(part) ? <span className="delivery-dates" key={index}>{from} – {to}</span> : part === "{from}" ? <span className="delivery-dates" key={index}>{from}</span> : part === "{to}" ? <span className="delivery-dates" key={index}>{to}</span> : part)}</>;
-}
-
-/** The green "Free delivery" line under "In stock", when the owner turns it on. */
-export function FreeDeliveryNote({ delivery }: { delivery: ProductPageContent["delivery"] }) {
-  if (!delivery.freeUnderStock.show) return null;
-  return <p className="free-delivery-note"><svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15"><path d="M3.5 8.5 6.5 11.5 12.5 5" {...stroke} strokeWidth={1.8} /></svg>{delivery.free.text}</p>;
+  return <>{text.split(/(\{from\}|\{to\})/).map((part, index) => part === "{from}" ? <b className="delivery-dates" key={index}>{from}</b> : part === "{to}" ? <b className="delivery-dates" key={index}>{to}</b> : part)}</>;
 }
 
 export function ProductHighlights({ items }: { items: string[] }) {

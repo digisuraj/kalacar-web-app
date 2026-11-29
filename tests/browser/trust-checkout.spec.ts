@@ -34,9 +34,9 @@ test("product page: trust strip, Buy now with UPI, delivery dates and a WhatsApp
   await page.addInitScript(() => { (window as unknown as { __opened: string[] }).__opened = []; window.open = (url?: string | URL) => { (window as unknown as { __opened: string[] }).__opened.push(String(url)); return null; }; });
   await page.goto("/products/ganesh");
   const strip = page.locator(".detail-copy .trust-strip");
-  await expect(strip.locator("li b")).toHaveText(["Free delivery", "Breakage covered", "Photo before dispatch", "Secure payment"]);
+  await expect(strip.locator("li b")).toHaveText(["Photo & video", "Breakage covered", "Secure payment", "Customer support"]);
   await expect(page.locator(".detail-copy").getByRole("button", { name: /Buy now/ })).toContainText("UPI");
-  await expect(page.locator(".delivery-line .delivery-dates")).toHaveText("Fri, 4 Dec – Wed, 9 Dec");
+  await expect(page.locator(".delivery-line .delivery-dates")).toHaveText(["Fri 4 Dec", "Wed 9 Dec"]);
   await page.getByRole("button", { name: "Chat with us on WhatsApp" }).click();
   expect(decodeURIComponent((await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened))[0])).toContain("question about Test Ganesh");
 });
@@ -58,7 +58,7 @@ test("bag: free delivery row, taxes included, and the trust line above checkout"
   await expect(totals.getByText("Inclusive of all taxes")).toBeVisible();
   // The trust strip's promises, small: icon, words, then a green tick.
   const mini = page.locator(".bag-page-side .trust-mini li");
-  await expect(mini).toHaveText(["Free delivery", "Breakage covered", "Photo before dispatch", "Secure payment"]);
+  await expect(mini).toHaveText(["Photo & video", "Breakage covered", "Secure payment", "Customer support"]);
   await expect(mini.first().locator("> *").last()).toHaveClass("trust-mini-tick");
 });
 

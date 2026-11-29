@@ -46,13 +46,12 @@ export type ProductPageContent = {
   stockCount: { show: boolean };
   /** The same Google reviews section as the home page, near the end of the product page. */
   googleReviews: { show: boolean };
-  /** "Delivered in {estimate}." on the product page, bag, checkout, order confirmed and the order email; `free` adds "Free delivery" to it, `freeUnderStock` also shows it under "In stock". */
-  delivery: { estimate: string; note: string; free: { show: boolean; text: string }; freeUnderStock: { show: boolean } };
+  /** "Delivered in {estimate}." on the product page, bag, checkout, order confirmed and the order email; `free` adds a green "Free delivery" line above it. */
+  delivery: { estimate: string; note: string; free: { show: boolean; text: string } };
   /** Off hides the green "In stock" in the buy box; low stock and out of stock messages still show. */
-  inStock: { show: boolean };
   /** Icons with a short promise each, under the Buy buttons. */
   trustStrip: { show: boolean; items: TrustItem[] };
-  /** "Order today, get it between {from} – {to}." from the delivery time, skipping Sundays. Orders after `cutoffHour` (India time) count from the next day. */
+  /** "Estimated delivery {from} to {to}*" from the delivery time, skipping Sundays. Orders after `cutoffHour` (India time) count from the next day. */
   deliveryDates: { show: boolean; cutoffHour: number; text: string; note: string };
   /** The Buy now button: its words, an icon before them, and small payment labels under them. */
   buyNow: { label: string; icon: TrustIcon; showMarks: boolean; marks: string };
@@ -74,7 +73,7 @@ export type ProductPageContent = {
   preDispatch: { show: boolean; title: string; text: string };
 };
 /** "none" shows no icon. */
-export const TRUST_ICONS = ["none", "delivery", "breakage", "secure", "whatsapp", "photo", "gift", "check", "star", "heart", "phone"] as const;
+export const TRUST_ICONS = ["none", "delivery", "breakage", "secure", "whatsapp", "photo", "gift", "check", "star", "heart", "phone", "support"] as const;
 export type TrustIcon = typeof TRUST_ICONS[number];
 export type TrustItem = { icon: TrustIcon; title: string; text: string };
 export const MAX_TRUST_ITEMS = 4;
@@ -116,15 +115,14 @@ export const DEFAULT_PRODUCT_PAGE: ProductPageContent = {
   eyebrow: { show: true, text: "{category} · SMALL DEVOTIONAL MURTI" },
   stockCount: { show: false },
   googleReviews: { show: true },
-  delivery: { estimate: "3–7 business days", note: "Carefully chosen, packed and shipped by us.", free: { show: true, text: "Free delivery across India" }, freeUnderStock: { show: false } },
-  inStock: { show: true },
+  delivery: { estimate: "3–7 business days", note: "Carefully chosen, packed and shipped by us.", free: { show: true, text: "Free delivery across India" } },
   trustStrip: { show: true, items: [
-    { icon: "delivery", title: "Free delivery", text: "Across India" },
+    { icon: "photo", title: "Photo & video", text: "Of your actual murti before dispatch, on WhatsApp" },
     { icon: "breakage", title: "Breakage covered", text: "Free replacement" },
-    { icon: "photo", title: "Photo before dispatch", text: "Of your actual murti, on WhatsApp" },
     { icon: "secure", title: "Secure payment", text: "UPI, cards and net banking" },
+    { icon: "support", title: "Customer support", text: "Order by talking to a real person" },
   ] },
-  deliveryDates: { show: true, cutoffHour: 14, text: "Order today, get it between {from} – {to}.", note: "Exact date depends on your PIN code." },
+  deliveryDates: { show: true, cutoffHour: 14, text: "Estimated delivery {from} to {to}*", note: "Exact date depends on your PIN code." },
   buyNow: { label: "Buy now", icon: "secure", showMarks: true, marks: "UPI, GPay, PhonePe, Paytm" },
   bagTrust: { showLine: true, delivery: { show: true, label: "Delivery", value: "FREE" }, taxNote: { show: true, text: "Inclusive of all taxes" }, youSave: { show: true, text: "You save {amount} on this order" } },
   secureCheckout: { show: true, icon: "secure", label: "Secure checkout" },

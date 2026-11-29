@@ -12,7 +12,7 @@ import { AddToBagButton, CartLink, useCart } from "@/components/cart-provider";
 import type { StoreItem } from "@/data/catalogue";
 import { ProductDetailAccordions } from "@/components/product-detail-accordions";
 import { BuyNowLabel, SecuredBy, TrustStrip } from "@/components/trust";
-import { DeliveryLine, FreeDeliveryNote, ProductHighlights, SpecCards } from "@/components/product-facts";
+import { DeliveryLine, ProductHighlights, SpecCards } from "@/components/product-facts";
 import { RecommendedProducts } from "@/components/recommended-products";
 import { ArrowLeft, UserCircle } from "@/components/icons";
 import { BundleBox, CommonFaqs, EndOfPageLink, HowItsMade, LiveViewers, OfferBox, RecentSaleNotice, SoldThisWeek, StickyBuyBar, WhatsappHelp, useSocialProof } from "@/components/product-extras";
@@ -114,8 +114,9 @@ export default function ProductDetailClient({ slug, initialColour = "" }: { slug
             </div>
             {inCart > 0 && <span className="in-cart-note">{inCart} in your bag</span>}
           </div>
-          {(stockMessage.tone !== "ok" || productPage.inStock.show) && <p className={`stock-message ${stockMessage.tone}`} role="status">{stockMessage.text}</p>}
-          {stockMessage.tone !== "out" && <FreeDeliveryNote delivery={productPage.delivery} />}
+          {/* The delivery line takes the place of "In stock"; low and out of stock messages still show. */}
+          {stockMessage.tone !== "ok" && <p className={`stock-message ${stockMessage.tone}`} role="status">{stockMessage.text}</p>}
+          {stockMessage.tone !== "out" && <DeliveryLine page={productPage} compact />}
           <div className="buy-buttons" ref={buyButtons}>
             <AddToBagButton id={item.id} variantId={colour?.id} quantity={qty} className="detail-add-button" label="Add to bag" />
             <button type="button" className="buy-now-button" disabled={canBuy < 1} onClick={buyNow}><BuyNowLabel buyNow={productPage.buyNow} /></button>
@@ -123,7 +124,6 @@ export default function ProductDetailClient({ slug, initialColour = "" }: { slug
           <SecuredBy secured={productPage.securedBy} place="product" />
           <TrustStrip strip={productPage.trustStrip} />
           <OfferBox />
-          <DeliveryLine page={productPage} />
           <ProductHighlights items={item.highlights ?? []} />
         </div>
       </div>

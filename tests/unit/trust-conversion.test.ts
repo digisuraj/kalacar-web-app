@@ -9,17 +9,17 @@ const at = (iso: string) => new Date(iso);
 describe("delivery dates", () => {
   it("counts business days from today before the cut-off, skipping Sundays", () => {
     const window = deliveryWindow("3–7 business days", at("2026-12-01T05:00:00Z"), 14)!; // Tue 10:30 IST
-    expect([shortDate(window.from), shortDate(window.to)]).toEqual(["Fri, 4 Dec", "Wed, 9 Dec"]);
+    expect([shortDate(window.from), shortDate(window.to)]).toEqual(["Fri 4 Dec", "Wed 9 Dec"]);
   });
   it("starts from the next working day after the cut-off or on a Sunday", () => {
     const late = deliveryWindow("3–7 business days", at("2026-12-01T09:00:00Z"), 14)!; // Tue 14:30 IST
-    expect(shortDate(late.from)).toBe("Sat, 5 Dec");
+    expect(shortDate(late.from)).toBe("Sat 5 Dec");
     const sunday = deliveryWindow("3–7 business days", at("2026-12-06T04:00:00Z"), 14)!; // Sun 09:30 IST
-    expect([shortDate(sunday.from), shortDate(sunday.to)]).toEqual(["Thu, 10 Dec", "Tue, 15 Dec"]);
+    expect([shortDate(sunday.from), shortDate(sunday.to)]).toEqual(["Thu 10 Dec", "Tue 15 Dec"]);
   });
   it("uses India's date, not the server's", () => {
     // 20:00 UTC Monday is 01:30 Tuesday in India.
-    expect(shortDate(deliveryWindow("1 day", at("2026-11-30T20:00:00Z"), 14)!.from)).toBe("Wed, 2 Dec");
+    expect(shortDate(deliveryWindow("1 day", at("2026-11-30T20:00:00Z"), 14)!.from)).toBe("Wed 2 Dec");
   });
   it("has no dates when the wording has no number", () => {
     expect(deliveryWindow("About a week", new Date(), 14)).toBeNull();
@@ -27,9 +27,13 @@ describe("delivery dates", () => {
 });
 
 describe("trust settings", () => {
+  it("moves the old dates sentence to the new wording, but keeps the owner's own", () => {
+    expect(parseProductPage({ deliveryDates: { text: "Order today, get it between {from} – {to}." } }).deliveryDates.text).toBe("Estimated delivery {from} to {to}*");
+    expect(parseProductPage({ deliveryDates: { text: "Pahunchega {from} se {to} tak." } }).deliveryDates.text).toBe("Pahunchega {from} se {to} tak.");
+  });
   it("fills in defaults and keeps only known icons", () => {
     const page = parseProductPage({});
-    expect(page.trustStrip.items.map(item => item.title)).toEqual(["Free delivery", "Breakage covered", "Photo before dispatch", "Secure payment"]);
+    expect(page.trustStrip.items.map(item => item.title)).toEqual(["Photo & video", "Breakage covered", "Secure payment", "Customer support"]);
     const custom = parseProductPage({ trustStrip: { show: true, items: [{ icon: "rocket", title: "Fast", text: "x" }, { icon: "gift", title: "" }, ...Array(6).fill({ icon: "gift", title: "Gift" })] } });
     expect(custom.trustStrip.items[0].icon).toBe("secure");
     expect(custom.trustStrip.items).toHaveLength(3);

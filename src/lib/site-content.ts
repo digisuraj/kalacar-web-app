@@ -55,7 +55,7 @@ export function parseHome(body: unknown): HomeContent {
 
 export function parseProductPage(body: unknown): ProductPageContent {
   const input = obj(body), d = DEFAULT_PRODUCT_PAGE;
-  const stockCount = obj(input.stockCount), googleReviews = obj(input.googleReviews), delivery = obj(input.delivery), free = obj(delivery.free), freeUnderStock = obj(delivery.freeUnderStock), inStock = obj(input.inStock);
+  const stockCount = obj(input.stockCount), googleReviews = obj(input.googleReviews), delivery = obj(input.delivery), free = obj(delivery.free);
   const eyebrow = obj(input.eyebrow), offer = obj(input.offer), how = obj(input.howMade), faqs = obj(input.faqs), viewers = obj(input.viewers), sales = obj(input.recentSales), sold = obj(input.soldThisWeek), low = obj(input.lowStock), sticky = obj(input.stickyBar), end = obj(input.endLink), help = obj(input.whatsappHelp);
   return {
     offer: { show: bool(offer.show, d.offer.show), title: text(offer.title, 60, d.offer.title), text: text(offer.text, 240) },
@@ -71,8 +71,7 @@ export function parseProductPage(body: unknown): ProductPageContent {
     eyebrow: { show: bool(eyebrow.show, d.eyebrow.show), text: text(eyebrow.text, 80, d.eyebrow.text) },
     stockCount: { show: bool(stockCount.show, d.stockCount.show) },
     googleReviews: { show: bool(googleReviews.show, d.googleReviews.show) },
-    delivery: { estimate: text(delivery.estimate, 60, d.delivery.estimate) || d.delivery.estimate, note: text(delivery.note, 160, d.delivery.note), free: { show: bool(free.show, d.delivery.free.show), text: text(free.text, 60, d.delivery.free.text) || d.delivery.free.text }, freeUnderStock: { show: bool(freeUnderStock.show, d.delivery.freeUnderStock.show) } },
-    inStock: { show: bool(inStock.show, d.inStock.show) },
+    delivery: { estimate: text(delivery.estimate, 60, d.delivery.estimate) || d.delivery.estimate, note: text(delivery.note, 160, d.delivery.note), free: { show: bool(free.show, d.delivery.free.show), text: text(free.text, 60, d.delivery.free.text) || d.delivery.free.text } },
     trustStrip: parseTrustStrip(input.trustStrip),
     ...parseTrustSettings(input),
   };
@@ -93,6 +92,12 @@ const icon = (value: unknown, fallback: TrustIcon) => (TRUST_ICONS as readonly u
 const words = (value: unknown, max: number, fallback: string) => text(value, max) || fallback;
 
 /** Buy now, totals, secure checkout, payment box, Pay, WhatsApp button, leaving questions and the photo promise. */
+/** The first dates sentence ("Order today, get it between…") moves to the new wording unless the owner changed it. */
+const datesText = (value: unknown) => {
+  const saved = words(value, 120, DEFAULT_PRODUCT_PAGE.deliveryDates.text);
+  return saved === "Order today, get it between {from} – {to}." ? DEFAULT_PRODUCT_PAGE.deliveryDates.text : saved;
+};
+
 function parseTrustSettings(input: Record<string, unknown>): Pick<ProductPageContent, "deliveryDates" | "buyNow" | "bagTrust" | "secureCheckout" | "paymentBox" | "securedBy" | "payButton" | "whatsappFloat" | "leaveSurvey" | "preDispatch"> {
   const d = DEFAULT_PRODUCT_PAGE;
   const dates = obj(input.deliveryDates), sec = obj(input.securedBy), buy = obj(input.buyNow), bag = obj(input.bagTrust), secure = obj(input.secureCheckout), box = obj(input.paymentBox), pay = obj(input.payButton), wa = obj(input.whatsappFloat), leave = obj(input.leaveSurvey), contact = obj(leave.contact), photo = obj(input.preDispatch);
@@ -100,7 +105,7 @@ function parseTrustSettings(input: Record<string, unknown>): Pick<ProductPageCon
   const savedReasons = Array.isArray(leave.reasons) ? leave.reasons.map(obj) : [];
   const ls = d.leaveSurvey, lc = ls.contact;
   return {
-    deliveryDates: { show: bool(dates.show, d.deliveryDates.show), cutoffHour: whole(dates.cutoffHour, 0, 23, d.deliveryDates.cutoffHour), text: words(dates.text, 120, d.deliveryDates.text), note: text(dates.note, 120, d.deliveryDates.note) },
+    deliveryDates: { show: bool(dates.show, d.deliveryDates.show), cutoffHour: whole(dates.cutoffHour, 0, 23, d.deliveryDates.cutoffHour), text: datesText(dates.text), note: text(dates.note, 120, d.deliveryDates.note) },
     buyNow: { label: words(buy.label, 30, d.buyNow.label), icon: icon(buy.icon, d.buyNow.icon), showMarks: bool(buy.showMarks, d.buyNow.showMarks), marks: text(buy.marks, 100, d.buyNow.marks) },
     bagTrust: {
       showLine: bool(bag.showLine, d.bagTrust.showLine),
