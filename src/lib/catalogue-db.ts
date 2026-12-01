@@ -5,6 +5,7 @@ import type { ProductAccordion } from "@/data/catalogue";
 import { CouponError, applyCoupon } from "@/lib/coupons";
 import { slugify } from "@/lib/permalinks";
 import { sameInboxQuery } from "@/lib/email-address";
+import { indiaToday, readSheetSettings, type ManualOrderInput } from "@/lib/order-sheet-rules";
 
 const scrypt = promisify(scryptCallback);
 
@@ -201,6 +202,14 @@ async function initialize() {
     slug VARCHAR(80) PRIMARY KEY, product_id VARCHAR(64) NOT NULL, KEY product_slugs_product (product_id),
     CONSTRAINT kalacar_product_slugs_fk FOREIGN KEY (product_id) REFERENCES kalacar_products(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  // Order sheet: where the order came from, how it was paid, and the owner's own costs and notes.
+  const [sheetColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_orders LIKE 'source'");
+  if (!sheetColumns.length) await db.execute(`ALTER TABLE kalacar_orders
+    ADD COLUMN source VARCHAR(12) NOT NULL DEFAULT 'website', ADD COLUMN payment_method VARCHAR(24) NULL,
+    ADD COLUMN pickup_date DATE NULL, ADD COLUMN delivery_cost INT UNSIGNED NULL, ADD COLUMN making_cost INT UNSIGNED NULL,
+    ADD COLUMN owner_notes VARCHAR(500) NULL`);
+  const [itemCostColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_order_items LIKE 'unit_cost'");
+  if (!itemCostColumns.length) await db.execute("ALTER TABLE kalacar_order_items ADD COLUMN unit_cost INT UNSIGNED NULL AFTER unit_price");
   const [unslugged] = await db.query<(RowDataPacket & { id: string; name: string })[]>("SELECT id,name FROM kalacar_products WHERE slug IS NULL");
   for (const product of unslugged) await assignSlug(db, product.id, product.name, "");
 }
@@ -355,9 +364,17 @@ export async function createProduct(product: { id: string; name: string; deity: 
   finally { connection.release(); }
 }
 
+/** The owner's making cost per colour, kept with each order so later changes don't rewrite past profit. Never stops a checkout. */
+async function makingCosts(runner: Runner): Promise<Record<string, number>> {
+  try {
+    const [rows] = await runner.execute<(RowDataPacket & { value: unknown })[]>("SELECT value FROM kalacar_settings WHERE name='order_sheet'");
+    return readSheetSettings(rows[0]?.value).costs;
+  } catch { return {}; }
+}
+
 type CheckoutLine = { id: string; variantId?: string; quantity: number };
 type CheckoutCustomer = { name: string; email: string; phone: string; address: string; pincode: string };
-type OrderRow = RowDataPacket & { tracking_courier: string | null; tracking_id: string | null; id: string; user_id: string | null; idempotency_key: string; razorpay_order_id: string | null; razorpay_payment_id: string | null; amount: number; status: string; fulfillment_status: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; tracking_note: string | null; cancel_reason: string | null; cancelled_at: Date | null; refund_amount: number | null; refund_reason: string | null; refund_reference: string | null; refunded_at: Date | null; stock_restored: number; customer_name: string; email: string; phone: string; address: string; pincode: string; created_at: Date };
+type OrderRow = RowDataPacket & { source?: string; tracking_courier: string | null; tracking_id: string | null; id: string; user_id: string | null; idempotency_key: string; razorpay_order_id: string | null; razorpay_payment_id: string | null; amount: number; status: string; fulfillment_status: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; tracking_note: string | null; cancel_reason: string | null; cancelled_at: Date | null; refund_amount: number | null; refund_reason: string | null; refund_reference: string | null; refunded_at: Date | null; stock_restored: number; customer_name: string; email: string; phone: string; address: string; pincode: string; created_at: Date };
 
 export type OrderStatusFilter = "all" | "pending_payment" | "processing" | "on_hold" | "dispatched" | "completed" | "cancelled" | "refunded";
 type OrderStatusCounts = Record<OrderStatusFilter, number>;
@@ -432,7 +449,8 @@ export async function reserveOrder(key: string, lines: CheckoutLine[], customer:
     if (giftWrapPrice !== null) amount += giftWrapPrice;
     const id = randomUUID();
     await connection.execute("INSERT INTO kalacar_orders (id,user_id,idempotency_key,amount,gift_wrap,gift_wrap_price,coupon_id,coupon_code,discount,status,customer_name,email,phone,address,pincode) VALUES (?,?,?,?,?,?,?,?,?,'payment_pending',?,?,?,?,?)", [id, userId, key, amount, giftWrapPrice !== null ? 1 : 0, giftWrapPrice ?? 0, coupon?.ok ? coupon.coupon.id : null, coupon?.ok ? coupon.coupon.code : null, discount, customer.name, customer.email, customer.phone, customer.address, customer.pincode]);
-    for (const item of items) await connection.execute("INSERT INTO kalacar_order_items (order_id,product_id,product_name,variant_id,variant_name,unit_price,quantity) VALUES (?,?,?,?,?,?,?)", [id, item.id, item.name, item.variantId, item.variantName, item.price, item.quantity]);
+    const costs = await makingCosts(connection);
+    for (const item of items) await connection.execute("INSERT INTO kalacar_order_items (order_id,product_id,product_name,variant_id,variant_name,unit_price,unit_cost,quantity) VALUES (?,?,?,?,?,?,?,?)", [id, item.id, item.name, item.variantId, item.variantName, item.price, costs[item.variantId] ?? null, item.quantity]);
     await connection.commit();
     signalOrder(id, true);
     return { id, amount, razorpayOrderId: null, status: "payment_pending", reused: false };
@@ -716,7 +734,7 @@ function alertOwners(orderId: string) {
   void import("@/lib/owner-emails").then(mail => mail.emailOwnersAboutOrder(orderId, "paid")).catch(() => undefined);
 }
 
-export async function recordRazorpayWebhook(eventId: string, eventType: string, payment: { id: string; order_id: string; amount: number; currency: string; status: string }) {
+export async function recordRazorpayWebhook(eventId: string, eventType: string, payment: { id: string; order_id: string; amount: number; currency: string; status: string; method?: string }) {
   await ensureCatalogue();
   const connection = await database().getConnection();
   try {
@@ -730,6 +748,8 @@ export async function recordRazorpayWebhook(eventId: string, eventType: string, 
       // Money arrived for an order the owner already cancelled: hold it for a refund instead of silently reopening it.
       const [late] = await connection.execute<mysql.ResultSetHeader>("UPDATE kalacar_orders SET status='paid_after_cancel',razorpay_payment_id=? WHERE id=? AND status='cancelled'", [payment.id, order.id]);
       newlyPaid = paid.affectedRows > 0 || late.affectedRows > 0;
+      // How the customer paid (upi, card, netbanking…), for the owner's order sheet.
+      if (payment.method && /^[a-z_]{2,24}$/.test(payment.method)) await connection.execute("UPDATE kalacar_orders SET payment_method=? WHERE id=? AND payment_method IS NULL", [payment.method, order.id]);
     }
     else if (order && payment.status === "failed") await connection.execute("UPDATE kalacar_orders SET status='payment_failed',razorpay_payment_id=? WHERE id=? AND status='payment_pending'", [payment.id, order.id]);
     await connection.commit();
@@ -779,7 +799,7 @@ export async function listOrders(filter: OrderStatusFilter = "all") {
   return Promise.all(orders.map(async order => {
     const [items] = await database().execute<(RowDataPacket & { product_name: string; variant_name: string | null; quantity: number })[]>("SELECT product_name,variant_name,quantity FROM kalacar_order_items WHERE order_id=?", [order.id]);
     const status = statusLabel(order.status);
-    return { rawStatus: order.status, id: order.id, date: order.created_at, customer: order.customer_name, email: order.email, phone: order.phone, address: order.address, pincode: order.pincode, total: Number(order.amount), status, fulfillmentStatus: order.fulfillment_status, trackingNote: order.tracking_note ?? "", trackingCourier: order.tracking_courier ?? "", trackingId: order.tracking_id ?? "", giftWrap: Boolean(order.gift_wrap), item: items.map(row => `${row.product_name}${row.variant_name && row.variant_name !== "Standard" ? ` (${row.variant_name})` : ""} · ${row.quantity}`).join(", ") };
+    return { rawStatus: order.status, id: order.id, date: order.created_at, customer: order.customer_name, email: order.email, phone: order.phone, address: order.address, pincode: order.pincode, total: Number(order.amount), status, fulfillmentStatus: order.fulfillment_status, trackingNote: order.tracking_note ?? "", trackingCourier: order.tracking_courier ?? "", trackingId: order.tracking_id ?? "", giftWrap: Boolean(order.gift_wrap), source: order.source ?? "website", item: items.map(row => `${row.product_name}${row.variant_name && row.variant_name !== "Standard" ? ` (${row.variant_name})` : ""} · ${row.quantity}`).join(", ") };
   }));
 }
 
@@ -853,6 +873,67 @@ export async function updateOrderFulfillment(id: string, fulfillmentStatus: Fulf
 }
 
 
+/**
+ * An order taken on WhatsApp or the phone, already paid. The owner sets each price. It never emails the
+ * customer or alerts the owner. `takeFromStock` lowers stock like a website order.
+ */
+export async function createManualOrder(order: ManualOrderInput): Promise<{ ok: true; id: string } | { ok: false; error: string; status: number }> {
+  await ensureCatalogue();
+  const connection = await database().getConnection();
+  try {
+    await connection.beginTransaction();
+    const lines = [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+    const items: Array<{ productId: string; productName: string; variantId: string; variantName: string; price: number; quantity: number }> = [];
+    for (const line of lines) {
+      const [rows] = await connection.execute<(RowDataPacket & { id: string; product_id: string; name: string; stock: number; product_name: string })[]>("SELECT v.id,v.product_id,v.name,v.stock,p.name AS product_name FROM kalacar_product_variants v JOIN kalacar_products p ON p.id=v.product_id WHERE v.id=? FOR UPDATE", [line.variantId]);
+      const variant = rows[0];
+      if (!variant) { await connection.rollback(); return { ok: false, error: "One of the murtis is no longer in the catalogue. Choose it again.", status: 409 }; }
+      if (order.takeFromStock) {
+        const [result] = await connection.execute<mysql.ResultSetHeader>("UPDATE kalacar_product_variants SET stock=stock-? WHERE id=? AND stock>=?", [line.quantity, variant.id, line.quantity]);
+        if (result.affectedRows !== 1) { await connection.rollback(); return { ok: false, error: `Only ${variant.stock} of ${variant.product_name}${variant.name !== "Standard" ? ` (${variant.name})` : ""} in stock. Lower the quantity or untick “Take from stock”.`, status: 409 }; }
+      }
+      items.push({ productId: variant.product_id, productName: variant.product_name, variantId: variant.id, variantName: variant.name, price: line.price, quantity: line.quantity });
+    }
+    if (order.takeFromStock) for (const productId of new Set(items.map(item => item.productId))) await syncProductSummary(connection, productId);
+    const id = randomUUID(), amount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    // Placed at noon India time on the chosen day; today's orders use the current time.
+    const placedUtc = order.date !== indiaToday() ? `${order.date} 06:30:00` : null;
+    await connection.execute(`INSERT INTO kalacar_orders (id,idempotency_key,amount,status,fulfillment_status,customer_name,email,phone,address,pincode,source,payment_method,delivery_cost,owner_notes,stock_restored,created_at)
+      VALUES (?,?,?,'paid','unfulfilled',?,?,?,?,?,'manual',?,?,?,?,${placedUtc ? "? + INTERVAL TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW()) SECOND" : "CURRENT_TIMESTAMP"})`,
+      [id, randomUUID(), amount, order.name, order.email, order.phone, order.address, order.pincode, order.paymentMethod, order.deliveryCost, order.notes || null, order.takeFromStock ? 0 : 1, ...(placedUtc ? [placedUtc] : [])]);
+    const costs = await makingCosts(connection);
+    for (const item of items) await connection.execute("INSERT INTO kalacar_order_items (order_id,product_id,product_name,variant_id,variant_name,unit_price,unit_cost,quantity) VALUES (?,?,?,?,?,?,?,?)", [id, item.productId, item.productName, item.variantId, item.variantName, item.price, costs[item.variantId] ?? null, item.quantity]);
+    await connection.commit();
+    signalOrder(id, order.takeFromStock);
+    return { ok: true, id };
+  } catch (error) { await connection.rollback(); throw error; }
+  finally { connection.release(); }
+}
+
+/** Deletes orders for good (test or dummy orders). Stock they still hold goes back first. */
+export async function deleteOrders(ids: string[]) {
+  await ensureCatalogue();
+  let deleted = 0;
+  for (const id of ids) {
+    const connection = await database().getConnection();
+    try {
+      await connection.beginTransaction();
+      const [rows] = await connection.execute<OrderRow[]>("SELECT * FROM kalacar_orders WHERE id=? FOR UPDATE", [id]);
+      const order = rows[0];
+      if (!order) { await connection.rollback(); continue; }
+      // payment_setup_failed orders gave their stock back when setup failed.
+      const holdsStock = !order.stock_restored && order.status !== "payment_setup_failed";
+      if (holdsStock) await returnItemsToStock(connection, id);
+      await connection.execute("DELETE FROM kalacar_order_items WHERE order_id=?", [id]);
+      await connection.execute("DELETE FROM kalacar_orders WHERE id=?", [id]);
+      await connection.commit();
+      deleted += 1;
+      signalOrder(id, holdsStock);
+    } catch (error) { await connection.rollback(); throw error; }
+    finally { connection.release(); }
+  }
+  return deleted;
+}
 
 /** Puts an order's items back into stock once (guarded by stock_restored). Call inside a transaction holding the order row lock. */
 async function restoreOrderStock(connection: mysql.PoolConnection, orderId: string) {
