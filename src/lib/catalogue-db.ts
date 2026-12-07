@@ -210,6 +210,9 @@ async function initialize() {
     ADD COLUMN owner_notes VARCHAR(500) NULL`);
   const [itemCostColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_order_items LIKE 'unit_cost'");
   if (!itemCostColumns.length) await db.execute("ALTER TABLE kalacar_order_items ADD COLUMN unit_cost INT UNSIGNED NULL AFTER unit_price");
+  // Checkouts left without an order are emailed to the owner once.
+  const [leadEmailColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_checkout_leads LIKE 'emailed_at'");
+  if (!leadEmailColumns.length) await db.execute("ALTER TABLE kalacar_checkout_leads ADD COLUMN emailed_at DATETIME NULL");
   const [unslugged] = await db.query<(RowDataPacket & { id: string; name: string })[]>("SELECT id,name FROM kalacar_products WHERE slug IS NULL");
   for (const product of unslugged) await assignSlug(db, product.id, product.name, "");
 }
@@ -378,10 +381,12 @@ type OrderRow = RowDataPacket & { source?: string; tracking_courier: string | nu
 
 export type OrderStatusFilter = "all" | "pending_payment" | "processing" | "on_hold" | "dispatched" | "completed" | "cancelled" | "refunded";
 type OrderStatusCounts = Record<OrderStatusFilter, number>;
+/** The Orders list shows orders that were paid. Unpaid and cancelled orders are listed under Checkouts. */
+const SOLD_ORDERS = "status IN ('paid','paid_after_cancel','refunded')";
 const orderStatusConditions: Record<Exclude<OrderStatusFilter, "all">, string> = {
   pending_payment: "status='payment_pending'",
   processing: "status='paid' AND fulfillment_status IN ('unfulfilled','processing')",
-  on_hold: "status IN ('payment_failed','payment_setup_failed','paid_after_cancel')",
+  on_hold: "status='paid_after_cancel'",
   dispatched: "status='paid' AND fulfillment_status='dispatched'",
   completed: "status='paid' AND fulfillment_status='completed'",
   cancelled: "status IN ('payment_cancelled','cancelled')",
@@ -390,7 +395,7 @@ const orderStatusConditions: Record<Exclude<OrderStatusFilter, "all">, string> =
 
 export async function getOrderStatusCounts(): Promise<OrderStatusCounts> {
   await ensureCatalogue();
-  const [rows] = await database().query<(RowDataPacket & Record<string, number | string>)[]>(`SELECT COUNT(*) AS all_count,
+  const [rows] = await database().query<(RowDataPacket & Record<string, number | string>)[]>(`SELECT SUM(CASE WHEN ${SOLD_ORDERS} THEN 1 ELSE 0 END) AS all_count,
     ${Object.entries(orderStatusConditions).map(([key, condition]) => `SUM(CASE WHEN ${condition} THEN 1 ELSE 0 END) AS ${key}`).join(",\n    ")}
     FROM kalacar_orders`);
   const counts = rows[0] ?? {};
@@ -794,7 +799,7 @@ export async function listExpiredUnpaidOrders(minutes: number) {
 
 export async function listOrders(filter: OrderStatusFilter = "all") {
   await ensureCatalogue();
-  const condition = filter === "all" ? "" : `WHERE ${orderStatusConditions[filter]}`;
+  const condition = `WHERE ${filter === "all" ? SOLD_ORDERS : orderStatusConditions[filter]}`;
   const [orders] = await database().query<OrderRow[]>(`SELECT * FROM kalacar_orders ${condition} ORDER BY created_at DESC LIMIT 100`);
   return Promise.all(orders.map(async order => {
     const [items] = await database().execute<(RowDataPacket & { product_name: string; variant_name: string | null; quantity: number })[]>("SELECT product_name,variant_name,quantity FROM kalacar_order_items WHERE order_id=?", [order.id]);

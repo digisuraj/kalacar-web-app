@@ -52,7 +52,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.action === "tracking") {
       const trackingId = normalizeTrackingId(body.trackingId);
       const courier = body.courier === "" || body.courier === undefined ? null : body.courier;
-      if (courier !== null && !isCourier(courier)) return NextResponse.json({ error: "Choose Trackon or India Post." }, { status: 400 });
+      if (courier !== null && !isCourier(courier)) return NextResponse.json({ error: "Choose Trackon, India Post or Delhivery." }, { status: 400 });
       if (Boolean(courier) !== Boolean(trackingId)) return NextResponse.json({ error: "Choose the courier and enter its tracking ID together." }, { status: 400 });
       if (trackingId && !isTrackingId(trackingId)) return NextResponse.json({ error: "Tracking IDs use 6–30 letters, numbers or dashes." }, { status: 400 });
       const updated = await setOrderTracking(id, { note: text(body.note, 300), courier, trackingId: trackingId || null });

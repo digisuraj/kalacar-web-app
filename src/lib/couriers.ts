@@ -1,9 +1,10 @@
 // Couriers the owner ships with. Trackon's page accepts the ID from a form, so it can open with the
-// result. India Post's page needs a captcha, so customers copy the ID and paste it there.
+// result. India Post and Delhivery: customers copy the ID and paste it on their page.
 
 export const COURIERS = {
   trackon: { label: "Trackon", trackUrl: "https://www.trackon.in/courier-tracking", formField: "awbSingleTrackingId" },
   india_post: { label: "India Post", trackUrl: "https://www.indiapost.gov.in/", formField: null },
+  delhivery: { label: "Delhivery", trackUrl: "https://www.delhivery.com/", formField: null },
 } as const;
 
 export type CourierKey = keyof typeof COURIERS;

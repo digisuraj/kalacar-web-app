@@ -24,6 +24,14 @@ export function recheckRecentPayments() {
 export const UNPAID_ORDER_MINUTES = 60;
 let lastExpiry = 0;
 
+let lastLeftCheck = 0;
+/** Emails the owner about checkouts left without an order. Runs on shop and dashboard traffic, at most every 2 minutes. */
+export function emailLeftCheckouts() {
+  if (Date.now() - lastLeftCheck < 2 * 60000) return;
+  lastLeftCheck = Date.now();
+  void import("@/lib/owner-emails").then(mail => mail.emailOwnersAboutLeftCheckouts()).catch(() => undefined);
+}
+
 /** Cancels unpaid orders older than an hour. Runs on shop and dashboard traffic, at most every 2 minutes. */
 export function expireUnpaidOrders() {
   if (Date.now() - lastExpiry < 2 * 60000) return;
