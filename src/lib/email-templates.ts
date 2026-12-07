@@ -137,6 +137,30 @@ ${extra.whatsappLink ? button(extra.whatsappLink, "Send on WhatsApp") : `<p styl
   return { subject, html, text };
 }
 
+/** The owner's copy for a checkout left before an order was placed: who, what, and a WhatsApp message ready to send. */
+export function buildOwnerLeadEmail(lead: { name: string; phone: string; email: string; pincode: string; total: number; at: Date; items: { name: string; variant: string; price: number; quantity: number }[]; whatsapp: string; whatsappLink: string; dashboardLink: string }) {
+  const subject = `Left checkout: ${money(lead.total)} · ${lead.name}`;
+  const heading = `${lead.name} left checkout without paying`;
+  const lines = lead.items.map(item => ({ label: `${item.name}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity}`, amount: money(item.price * item.quantity) }));
+  const html = layout(subject, `
+<h1 style="margin:0 0 6px;font-family:Georgia,serif;font-size:24px;font-weight:normal">${escape(heading)}</h1>
+<p style="margin:0 0 18px;color:${MUTED}">Last seen at checkout ${time(lead.at)}. No order was placed.</p>
+<h2 style="margin:0 0 6px;font-size:15px">Customer</h2>
+<p style="margin:0">${escape(lead.name)}<br><a href="tel:${escape(lead.phone)}" style="color:${ACCENT}">${escape(lead.phone)}</a>${lead.email ? `<br><a href="mailto:${escape(lead.email)}" style="color:${ACCENT}">${escape(lead.email)}</a>` : ""}${lead.pincode ? `<br>PIN ${escape(lead.pincode)}` : ""}</p>
+<h2 style="margin:18px 0 6px;font-size:15px">In their bag</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE}">
+${lines.map(line => `<tr><td style="padding:10px 0;border-bottom:1px solid ${LINE}">${escape(line.label)}</td><td align="right" style="padding:10px 0;border-bottom:1px solid ${LINE};white-space:nowrap">${line.amount}</td></tr>`).join("")}
+<tr><td style="padding:12px 0;font-weight:bold">Bag total</td><td align="right" style="padding:12px 0;font-weight:bold">${money(lead.total)}</td></tr>
+</table>
+${lead.whatsapp ? `<h2 style="margin:18px 0 6px;font-size:15px">WhatsApp message for them</h2>
+<div style="padding:12px 14px;background:${PAGE};border:1px solid ${LINE};white-space:pre-wrap">${multiline(lead.whatsapp)}</div>
+${lead.whatsappLink ? button(lead.whatsappLink, "Send on WhatsApp") : ""}` : ""}
+<p style="margin:0;font-size:13px"><a href="${escape(lead.dashboardLink)}" style="color:${ACCENT}">See all checkouts in the dashboard</a></p>`, false);
+  const text = [heading, `Last seen at checkout ${time(lead.at)}. No order was placed.`, "", "Customer:", lead.name, lead.phone, lead.email, lead.pincode ? `PIN ${lead.pincode}` : "", "", "In their bag:", ...lines.map(line => `${line.label}: ${line.amount}`), `Bag total: ${money(lead.total)}`,
+    ...(lead.whatsapp ? ["", "WhatsApp message for them:", lead.whatsapp, ...(lead.whatsappLink ? ["", `Send on WhatsApp: ${lead.whatsappLink}`] : [])] : []), "", `See all checkouts: ${lead.dashboardLink}`].join("\n");
+  return { subject, html, text };
+}
+
 export function buildSignInEmail(name: string, link: string, minutes: number) {
   const firstName = name.trim().split(/\s+/)[0] || "there";
   const subject = "Your Kalacar sign-in link";

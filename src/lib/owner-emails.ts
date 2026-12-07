@@ -1,7 +1,7 @@
 import type { RowDataPacket } from "mysql2/promise";
 import { addressDb } from "@/lib/catalogue-db";
 import { emailEnabled, sendEmail } from "@/lib/mailer";
-import { buildOwnerOrderEmail, type OwnerOrderKind } from "@/lib/email-templates";
+import { buildOwnerLeadEmail, buildOwnerOrderEmail, type OwnerOrderKind } from "@/lib/email-templates";
 import { fillMessage, getMessageTemplates, orderMessageValues } from "@/lib/order-messages";
 
 // Emails to the owner about each new order: paid ones, and ones that ended without payment. Each has the
@@ -9,8 +9,9 @@ import { fillMessage, getMessageTemplates, orderMessageValues } from "@/lib/orde
 
 const ROW = "owner_emails";
 export const MAX_OWNER_EMAILS = 5;
-export type OwnerEmailSettings = { emails: string[]; paid: boolean; unpaid: boolean };
-export const DEFAULT_OWNER_EMAILS: OwnerEmailSettings = { emails: [], paid: true, unpaid: true };
+/** `left`: someone typed their details at checkout but left without placing an order. */
+export type OwnerEmailSettings = { emails: string[]; paid: boolean; unpaid: boolean; left: boolean };
+export const DEFAULT_OWNER_EMAILS: OwnerEmailSettings = { emails: [], paid: true, unpaid: true, left: true };
 const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
 /** Emails can come as a list or as one comma-separated line. Refuses a typo instead of silently dropping it. */
@@ -21,7 +22,7 @@ export function parseOwnerEmails(input: unknown): { value: OwnerEmailSettings } 
   const wrong = emails.find(email => email.length > 190 || !EMAIL.test(email));
   if (wrong) return { error: `“${wrong.slice(0, 60)}” isn't an email address. Separate addresses with commas.` };
   if (emails.length > MAX_OWNER_EMAILS) return { error: `Add up to ${MAX_OWNER_EMAILS} email addresses.` };
-  return { value: { emails, paid: body.paid !== false, unpaid: body.unpaid !== false } };
+  return { value: { emails, paid: body.paid !== false, unpaid: body.unpaid !== false, left: body.left !== false } };
 }
 
 export async function getOwnerEmails(): Promise<OwnerEmailSettings> {
@@ -74,4 +75,59 @@ export async function emailOwnersAboutOrder(orderId: string, kind: OwnerOrderKin
     });
     await sendEmail({ to: settings.emails.join(", "), ...email });
   } catch (error) { console.error("Owner order email failed:", error instanceof Error ? error.message : "unknown error"); }
+}
+
+type LeadRow = RowDataPacket & { id: string; name: string; phone: string; email: string; pincode: string; items: unknown; total: number; created_at: Date; updated_at: Date };
+/** How long after the last keystroke a checkout counts as left. */
+export const LEFT_AFTER_MINUTES = 30;
+
+/**
+ * Emails the owner about checkouts left without an order: details typed in the last 3 hours, untouched for
+ * 30 minutes, and no order from that mobile number since. Each checkout is emailed once. Never throws.
+ */
+export async function emailOwnersAboutLeftCheckouts() {
+  try {
+    if (!emailEnabled()) return;
+    const settings = await getOwnerEmails();
+    if (!settings.emails.length || !settings.left) return;
+    const db = await addressDb();
+    const [leads] = await db.query<LeadRow[]>(`SELECT id,name,phone,email,pincode,items,total,created_at,updated_at FROM kalacar_checkout_leads
+      WHERE emailed_at IS NULL AND updated_at < NOW() - INTERVAL ${LEFT_AFTER_MINUTES} MINUTE AND updated_at > NOW() - INTERVAL 3 HOUR ORDER BY updated_at LIMIT 10`);
+    if (!leads.length) return;
+    const [orders] = await db.query<(RowDataPacket & { phone: string; created_at: Date })[]>("SELECT phone,created_at FROM kalacar_orders WHERE created_at > NOW() - INTERVAL 5 HOUR");
+    const templates = await getMessageTemplates();
+    for (const lead of leads) {
+      // Claim it first, so two servers never send the same email.
+      const [claim] = await db.execute("UPDATE kalacar_checkout_leads SET emailed_at=UTC_TIMESTAMP(), updated_at=updated_at WHERE id=? AND emailed_at IS NULL", [lead.id]);
+      if ((claim as { affectedRows?: number }).affectedRows !== 1) continue;
+      // An order from the same number gets its own paid or unpaid email instead.
+      if (orders.some(order => order.phone.replace(/\D/g, "").endsWith(lead.phone) && order.created_at.getTime() >= lead.created_at.getTime() - 3_600_000)) continue;
+      const raw = typeof lead.items === "string" ? JSON.parse(lead.items) as unknown : lead.items;
+      const items = (Array.isArray(raw) ? raw : []).map(item => item as { name: string; colour: string; quantity: number; price: number });
+      const message = fillMessage(templates.abandoned.whatsapp, orderMessageValues({ id: lead.id, customerName: lead.name, total: Number(lead.total), items: items.map(item => ({ name: item.name, variant: item.colour === "Standard" ? "" : item.colour, price: item.price, quantity: item.quantity })) }, "Left checkout")).trim();
+      const number = whatsappDigits(lead.phone);
+      const email = buildOwnerLeadEmail({
+        name: lead.name, phone: lead.phone, email: lead.email, pincode: lead.pincode, total: Number(lead.total), at: lead.updated_at,
+        items: items.map(item => ({ name: item.name, variant: item.colour === "Standard" ? "" : item.colour, price: item.price, quantity: item.quantity })),
+        whatsapp: message, whatsappLink: number && message ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : "", dashboardLink: "https://admin.kalacar.in/checkouts",
+      });
+      await sendEmail({ to: settings.emails.join(", "), ...email });
+    }
+  } catch (error) { console.error("Left checkout email failed:", error instanceof Error ? error.message : "unknown error"); }
+}
+
+/** A sample "not paid" email to the owner's addresses, so they can check emails arrive. Says why it couldn't send. */
+export async function sendOwnerTestEmail(): Promise<{ ok: true; to: string[] } | { ok: false; error: string }> {
+  if (!emailEnabled()) return { ok: false, error: "The server has no mailbox set up, so no email can be sent. Add SMTP_HOST, SMTP_USER and SMTP_PASSWORD in Hostinger → Environment variables, then redeploy." };
+  const settings = await getOwnerEmails();
+  if (!settings.emails.length) return { ok: false, error: "Add at least one email address above and save it first." };
+  const templates = await getMessageTemplates();
+  const sample = { id: "00000000-test-4000-8000-000000000000", customerName: "Test Customer", total: 699, items: [{ name: "Cute Krishna Holding Bansuri", variant: "", price: 699, quantity: 1 }] };
+  const message = fillMessage(templates.unpaid.whatsapp, orderMessageValues(sample, "Not paid")).trim();
+  const email = buildOwnerOrderEmail("unpaid", {
+    orderId: sample.id, name: "Test Customer", email: "test@example.com", phone: "9876543210", address: "This is a test email from your dashboard. No order was placed.", pincode: "000000", total: 699, placedAt: new Date(),
+    items: sample.items, giftWrapPrice: null, couponCode: "", discount: 0, viewLink: null,
+  }, { status: "cancelled", reason: "Test email", paymentTried: false, whatsapp: message, whatsappLink: "", dashboardLink: "https://admin.kalacar.in/orders" });
+  const sent = await sendEmail({ to: settings.emails.join(", "), ...email, subject: `[Test] ${email.subject}` });
+  return sent ? { ok: true, to: settings.emails } : { ok: false, error: "The mail server refused the email. Check the SMTP password and port in Hostinger, then try again." };
 }

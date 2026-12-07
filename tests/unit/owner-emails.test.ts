@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOwnerOrderEmail, type OrderEmailData } from "@/lib/email-templates";
+import { buildOwnerLeadEmail, buildOwnerOrderEmail, type OrderEmailData } from "@/lib/email-templates";
 import { DEFAULT_TEMPLATES, fillMessage, orderMessageValues } from "@/lib/order-messages";
 import { orderProofMessage } from "@/components/order-details";
 
@@ -12,9 +12,9 @@ const EXTRA = { status: "paid", reason: "", paymentTried: true, whatsapp: "Hi Ra
 describe("owner email settings", () => {
   it("takes a comma-separated list, trims, lowercases and drops repeats", async () => {
     const { parseOwnerEmails } = await import("@/lib/owner-emails");
-    expect(parseOwnerEmails({ emails: " A@x.com, b@y.in ,a@x.com", paid: true, unpaid: false })).toEqual({ value: { emails: ["a@x.com", "b@y.in"], paid: true, unpaid: false } });
-    expect(parseOwnerEmails({ emails: ["a@x.com"] })).toEqual({ value: { emails: ["a@x.com"], paid: true, unpaid: true } });
-    expect(parseOwnerEmails({ emails: "" })).toEqual({ value: { emails: [], paid: true, unpaid: true } });
+    expect(parseOwnerEmails({ emails: " A@x.com, b@y.in ,a@x.com", paid: true, unpaid: false, left: false })).toEqual({ value: { emails: ["a@x.com", "b@y.in"], paid: true, unpaid: false, left: false } });
+    expect(parseOwnerEmails({ emails: ["a@x.com"] })).toEqual({ value: { emails: ["a@x.com"], paid: true, unpaid: true, left: true } });
+    expect(parseOwnerEmails({ emails: "" })).toEqual({ value: { emails: [], paid: true, unpaid: true, left: true } });
   });
   it("refuses a typo instead of dropping it, and too many addresses", async () => {
     const { parseOwnerEmails, MAX_OWNER_EMAILS } = await import("@/lib/owner-emails");
@@ -71,5 +71,14 @@ describe("order details proof message", () => {
     expect(text).toContain("Total paid: ₹699 · Status: Paid");
     expect(text).toContain("Payment ID: pay_ABC");
     expect(orderProofMessage({ id: ORDER.orderId, status: "payment_failed", createdAt: "2026-11-25T02:03:00Z", amount: 699, address: "", pincode: "", paymentId: "pay_X", items: [] })).not.toContain("Payment ID");
+  });
+});
+
+describe("left checkout email", () => {
+  it("names the customer, what was in the bag and the ready WhatsApp message", () => {
+    const email = buildOwnerLeadEmail({ name: "Asha Patil", phone: "9876543210", email: "", pincode: "411001", total: 1398, at: new Date("2026-12-07T10:00:00Z"), items: [{ name: "Cute Krishna", variant: "Blue", price: 699, quantity: 2 }], whatsapp: "Hi Asha, need help?", whatsappLink: "https://wa.me/919876543210?text=Hi", dashboardLink: "https://admin.kalacar.in/checkouts" });
+    expect(email.subject).toBe("Left checkout: ₹1,398 · Asha Patil");
+    for (const part of ["Asha Patil left checkout without paying", "No order was placed.", "9876543210", "PIN 411001", "Cute Krishna (Blue) × 2: ₹1,398", "Bag total: ₹1,398", "Hi Asha, need help?", "Send on WhatsApp: https://wa.me/919876543210?text=Hi"]) expect(email.text).toContain(part);
+    expect(email.html).not.toContain("mailto:");
   });
 });

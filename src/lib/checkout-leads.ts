@@ -74,6 +74,7 @@ const json = (value: unknown) => typeof value === "string" ? JSON.parse(value) a
  */
 export async function listLeads() {
   const db = await addressDb();
+  await addUnpaidOrdersAsLeads();
   const [leads] = await db.query<LeadRow[]>("SELECT * FROM kalacar_checkout_leads WHERE updated_at > NOW() - INTERVAL 30 DAY ORDER BY updated_at DESC LIMIT 300");
   const [orders] = await db.query<OrderRow[]>("SELECT id,phone,status,created_at FROM kalacar_orders WHERE created_at > NOW() - INTERVAL 31 DAY");
   const [feedback] = await db.query<FeedbackRow[]>("SELECT * FROM kalacar_checkout_feedback WHERE created_at > NOW() - INTERVAL 30 DAY ORDER BY created_at DESC LIMIT 500");
@@ -88,6 +89,31 @@ export async function listLeads() {
     // The owner's own words for each reason, as shoppers saw them.
     reasons: (await getProductPage().catch(() => DEFAULT_PRODUCT_PAGE)).leaveSurvey.reasons.map(({ key, label }) => ({ key, label })),
   };
+}
+
+const UNPAID = "status IN ('payment_pending','payment_failed','payment_setup_failed','payment_cancelled','cancelled')";
+type UnpaidOrderRow = RowDataPacket & { id: string; customer_name: string; phone: string; email: string; pincode: string; amount: number; created_at: Date };
+
+/**
+ * Unpaid and cancelled orders belong with the checkouts, not with Orders. One that no checkout row
+ * already covers (same mobile, started up to a day before) gets a row of its own, kept as the order's id.
+ * It is marked as emailed: the order sends its own "not paid" email.
+ */
+async function addUnpaidOrdersAsLeads() {
+  const db = await addressDb();
+  const [orders] = await db.query<UnpaidOrderRow[]>(`SELECT id,customer_name,phone,email,pincode,amount,created_at FROM kalacar_orders WHERE ${UNPAID} AND created_at > NOW() - INTERVAL 30 DAY`);
+  if (!orders.length) return;
+  const [leads] = await db.query<(RowDataPacket & { id: string; phone: string; created_at: Date })[]>("SELECT id,phone,created_at FROM kalacar_checkout_leads WHERE created_at > NOW() - INTERVAL 32 DAY");
+  for (const order of orders) {
+    const phone = mobileDigits(order.phone) || order.phone.replace(/\D/g, "").slice(-10);
+    if (phone.length !== 10) continue;
+    const placed = order.created_at.getTime();
+    if (leads.some(lead => lead.id === order.id || (lead.phone === phone && lead.created_at.getTime() >= placed - 86_400_000 && lead.created_at.getTime() <= placed + 3_600_000))) continue;
+    const [items] = await db.execute<(RowDataPacket & { product_name: string; variant_name: string | null; unit_price: number; quantity: number })[]>("SELECT product_name,variant_name,unit_price,quantity FROM kalacar_order_items WHERE order_id=? ORDER BY id", [order.id]);
+    const lines = items.map(item => ({ name: item.product_name, colour: item.variant_name ?? "Standard", quantity: Number(item.quantity), price: Number(item.unit_price) }));
+    await db.execute("INSERT IGNORE INTO kalacar_checkout_leads (id,name,phone,email,pincode,items,total,created_at,updated_at,emailed_at) VALUES (?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP())",
+      [order.id, order.customer_name.slice(0, 160), phone, order.email.slice(0, 190), /^\d{6}$/.test(order.pincode) ? order.pincode : "", JSON.stringify(lines), Number(order.amount), order.created_at, order.created_at]);
+  }
 }
 
 export async function markLeadContacted(id: string, contacted: boolean) {
