@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { creditOrder } from "@/lib/campaigns";
 import { MINUTE, clientIp, limitOrNull } from "@/lib/rate-limit";
 import { attachRazorpayOrder, fillMissingCustomerPhone, findOrCreateGuestCustomer, releaseOrderAfterPaymentSetupFailure, reserveOrder, setOrderGuestToken } from "@/lib/catalogue-db";
 import { createAddress, findMatchingAddress, parseAddress } from "@/lib/addresses";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 }); }
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 });
-  const data = body as { items?: unknown; customer?: unknown; email?: unknown; idempotencyKey?: unknown; giftWrap?: unknown; couponCode?: unknown };
+  const data = body as { items?: unknown; customer?: unknown; email?: unknown; idempotencyKey?: unknown; giftWrap?: unknown; couponCode?: unknown; visit?: unknown };
   if (typeof data.idempotencyKey !== "string" || !/^[0-9a-f-]{36}$/i.test(data.idempotencyKey)) return NextResponse.json({ error: "Your checkout session has expired. Reload your bag and try again." }, { status: 400 });
   const cart = parseCartItems(data.items);
   if ("error" in cart) return NextResponse.json({ error: cart.error }, { status: 400 });
@@ -69,6 +70,8 @@ export async function POST(request: Request) {
     console.error("Order reservation failed:", error instanceof Error ? error.message : "unknown error");
     return NextResponse.json({ error: "Could not reserve your items. Please try again." }, { status: 503 });
   }
+  // Which ad the sale came from. Best effort: never blocks checkout.
+  await creditOrder(order.id, data.visit).catch(error => console.error("Order's ad not saved:", error instanceof Error ? error.message : "unknown error"));
   const guest = signedIn ? null : await guestToken();
   if (guest) {
     try { await setOrderGuestToken(order.id, guest.hash); }

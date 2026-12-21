@@ -18,6 +18,7 @@ import { DeliveryLine } from "@/components/product-facts";
 import { LeaveSurvey, type LeaveSurveyHandle } from "@/components/leave-survey";
 import { FreeRows, PayLabel, PaymentBox, SecuredBy, SecureCheckoutTitle, TaxNote, TrustLine, YouSave } from "@/components/trust";
 import { ArrowRight, BagIcon, External } from "@/components/icons";
+import { orderVisit } from "@/lib/visit-source";
 
 
 type SavedCheckout = { fingerprint: string; idempotencyKey: string; orderId: string; razorpayOrderId: string; amount: number };
@@ -317,7 +318,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
     }
     const persisted: SavedCheckout = { fingerprint, idempotencyKey: checkoutKey.current.value, orderId: existing?.fingerprint === fingerprint ? existing.orderId : "", razorpayOrderId: existing?.fingerprint === fingerprint ? existing.razorpayOrderId : "", amount: existing?.fingerprint === fingerprint ? existing.amount : 0 };
     localStorage.setItem(SAVED_CHECKOUT_KEY, JSON.stringify(persisted));
-    const response = await fetch("/api/checkout/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idempotencyKey: checkoutKey.current.value, items: resolved.map(({ product, colour, line }) => ({ id: product.id, variantId: colour.id, quantity: line.quantity })), customer, email: account ? undefined : orderEmail, saveAddress: Boolean(account) && selectedAddress === "new" && saveAddress, giftWrap: Boolean(giftOffer && wantGift), couponCode: coupon?.code ?? null }) });
+    const response = await fetch("/api/checkout/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idempotencyKey: checkoutKey.current.value, items: resolved.map(({ product, colour, line }) => ({ id: product.id, variantId: colour.id, quantity: line.quantity })), customer, email: account ? undefined : orderEmail, saveAddress: Boolean(account) && selectedAddress === "new" && saveAddress, giftWrap: Boolean(giftOffer && wantGift), couponCode: coupon?.code ?? null, visit: orderVisit() }) });
     const order = await response.json() as { coupon?: boolean; stale?: "paid" | "cancelled"; error?: string; orderId: string; razorpayOrderId: string; amount: number; currency: string; keyId: string };
     if (!response.ok && order.stale && !startedAfresh) {
       if (order.stale === "paid") { await syncSavedCheckout({ ...persisted, orderId: order.orderId }, true); return; }

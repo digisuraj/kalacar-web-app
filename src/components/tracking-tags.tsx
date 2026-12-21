@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useSiteContent } from "@/components/site-content-provider";
+import { noteArrival, noteStep } from "@/lib/visit-source";
+import type { VisitStep } from "@/lib/visit-rules";
 
 // Loads the Meta Pixel and Google tags saved in dashboard Settings, once, on every shop page.
 type MetaPixel = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue: unknown[]; push: MetaPixel; loaded: boolean; version: string };
@@ -13,6 +15,9 @@ type ShopEvent = "view_item" | "add_to_cart" | "view_checkout" | "begin_checkout
 // view_checkout (opened the checkout page) has no Meta standard event, so it is sent as a custom one.
 const META_NAMES: Record<ShopEvent, string> = { view_item: "ViewContent", add_to_cart: "AddToCart", view_checkout: "ViewCheckout", begin_checkout: "InitiateCheckout", add_payment_info: "AddPaymentInfo", purchase: "Purchase" };
 const META_CUSTOM = new Set<ShopEvent>(["view_checkout"]);
+
+// The steps shown per ad in the dashboard. Paid orders are counted from the orders themselves.
+const VISIT_STEP: Partial<Record<ShopEvent, VisitStep>> = { view_item: "product", add_to_cart: "bag", view_checkout: "checkout" };
 
 // Events wait here until the saved tags start; if none are saved they are dropped.
 let tags: { meta: boolean; gtm: boolean; gtag: boolean } | null = null;
@@ -32,6 +37,8 @@ function send(event: ShopEvent, items: TrackedItem[], { orderId, value = items.r
  *  Purchases pass the order ID (so Meta can drop repeats) and the amount actually paid. */
 export function trackShopEvent(event: ShopEvent, items: TrackedItem[], extra: Extra = {}) {
   if (!items.length) return;
+  const step = VISIT_STEP[event];
+  if (step) noteStep(step);
   if (tags) send(event, items, extra); else waiting.push([event, items, extra]);
 }
 
@@ -85,6 +92,13 @@ export function TrackingTags() {
   const pathname = usePathname();
   const started = useRef(false);
   const lastPath = useRef(pathname);
+  // Which ad the shopper came from is noted even when no Meta or Google tags are saved.
+  useEffect(() => {
+    try { noteArrival(); } catch { /* counting must never break the shop */ }
+    const onClick = (event: MouseEvent) => { if (event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]')) noteStep("whatsapp"); };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
   const metaId = tracking?.metaPixelId ?? "", googleIds = (tracking?.googleTagIds ?? []).join(",");
   useEffect(() => {
     if (!ready || started.current) return;

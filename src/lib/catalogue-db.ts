@@ -213,6 +213,18 @@ async function initialize() {
   // Checkouts left without an order are emailed to the owner once.
   const [leadEmailColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_checkout_leads LIKE 'emailed_at'");
   if (!leadEmailColumns.length) await db.execute("ALTER TABLE kalacar_checkout_leads ADD COLUMN emailed_at DATETIME NULL");
+  // Ad results: one row per visitor from an ad, the owner's list of ads, and the ad each order came from.
+  await db.execute(`CREATE TABLE IF NOT EXISTS kalacar_visits (
+    id CHAR(36) PRIMARY KEY, code VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL, campaign VARCHAR(60) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, product_at TIMESTAMP NULL, bag_at TIMESTAMP NULL, checkout_at TIMESTAMP NULL, whatsapp_at TIMESTAMP NULL,
+    KEY visits_code (code), KEY visits_created (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.execute(`CREATE TABLE IF NOT EXISTS kalacar_campaigns (
+    code VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin PRIMARY KEY, name VARCHAR(80) NOT NULL, campaign VARCHAR(80) NOT NULL DEFAULT '', path VARCHAR(120) NOT NULL DEFAULT '/',
+    spend INT UNSIGNED NULL, hidden TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  const [adColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_orders LIKE 'ad_code'");
+  if (!adColumns.length) await db.execute("ALTER TABLE kalacar_orders ADD COLUMN ad_code VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL");
   const [unslugged] = await db.query<(RowDataPacket & { id: string; name: string })[]>("SELECT id,name FROM kalacar_products WHERE slug IS NULL");
   for (const product of unslugged) await assignSlug(db, product.id, product.name, "");
 }
@@ -377,7 +389,7 @@ async function makingCosts(runner: Runner): Promise<Record<string, number>> {
 
 type CheckoutLine = { id: string; variantId?: string; quantity: number };
 type CheckoutCustomer = { name: string; email: string; phone: string; address: string; pincode: string };
-type OrderRow = RowDataPacket & { source?: string; tracking_courier: string | null; tracking_id: string | null; id: string; user_id: string | null; idempotency_key: string; razorpay_order_id: string | null; razorpay_payment_id: string | null; amount: number; status: string; fulfillment_status: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; tracking_note: string | null; cancel_reason: string | null; cancelled_at: Date | null; refund_amount: number | null; refund_reason: string | null; refund_reference: string | null; refunded_at: Date | null; stock_restored: number; customer_name: string; email: string; phone: string; address: string; pincode: string; created_at: Date };
+type OrderRow = RowDataPacket & { source?: string; ad_code?: string | null; tracking_courier: string | null; tracking_id: string | null; id: string; user_id: string | null; idempotency_key: string; razorpay_order_id: string | null; razorpay_payment_id: string | null; amount: number; status: string; fulfillment_status: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; tracking_note: string | null; cancel_reason: string | null; cancelled_at: Date | null; refund_amount: number | null; refund_reason: string | null; refund_reference: string | null; refunded_at: Date | null; stock_restored: number; customer_name: string; email: string; phone: string; address: string; pincode: string; created_at: Date };
 
 export type OrderStatusFilter = "all" | "pending_payment" | "processing" | "on_hold" | "dispatched" | "completed" | "cancelled" | "refunded";
 type OrderStatusCounts = Record<OrderStatusFilter, number>;
@@ -531,7 +543,7 @@ const statusLabels: Record<string, string> = { payment_pending: "Awaiting paymen
 const statusLabel = (status: string) => statusLabels[status] ?? status.replaceAll("_", " ");
 const lifecycle = (order: OrderRow) => ({
   giftWrap: Boolean(order.gift_wrap), giftWrapPrice: Number(order.gift_wrap_price ?? 0),
-  couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0),
+  couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0), adCode: order.ad_code ?? "",
   rawStatus: order.status, trackingNote: order.tracking_note ?? "", trackingCourier: order.tracking_courier ?? "", trackingId: order.tracking_id ?? "", cancelReason: order.cancel_reason ?? "", cancelledAt: order.cancelled_at,
   refundAmount: order.refund_amount === null ? null : Number(order.refund_amount), refundReason: order.refund_reason ?? "",
   refundReference: order.refund_reference ?? "", refundedAt: order.refunded_at, stockRestored: Boolean(order.stock_restored),
