@@ -1,0 +1,47 @@
+{
+  "mysql2": {
+    "wanted": "3.27.0",
+    "latest": "3.27.0",
+    "dependent": "kalacar-web-app"
+  },
+  "next": {
+    "wanted": "16.4.3",
+    "latest": "16.5.3",
+    "dependent": "kalacar-web-app"
+  },
+  "nodemailer": {
+    "wanted": "7.0.13",
+    "latest": "10.6.10",
+    "dependent": "kalacar-web-app"
+  },
+  "pusher": {
+    "wanted": "5.3.4",
+    "latest": "5.3.4",
+    "dependent": "kalacar-web-app"
+  },
+  "pusher-js": {
+    "wanted": "8.6.0",
+    "latest": "8.6.0",
+    "dependent": "kalacar-web-app"
+  },
+  "react": {
+    "wanted": "19.3.0",
+    "latest": "19.3.1",
+    "dependent": "kalacar-web-app"
+  },
+  "react-dom": {
+    "wanted": "19.3.0",
+    "latest": "19.3.1",
+    "dependent": "kalacar-web-app"
+  },
+  "sanitize-html": {
+    "wanted": "2.18.1",
+    "latest": "2.19.0",
+    "dependent": "kalacar-web-app"
+  },
+  "web-push": {
+    "wanted": "3.6.7",
+    "latest": "4.0.0",
+    "dependent": "kalacar-web-app"
+  }
+}
