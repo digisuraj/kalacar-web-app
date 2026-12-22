@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { DEFAULT_BRAND, DEFAULT_FESTIVE, DEFAULT_HOME, DEFAULT_INSTAGRAM, DEFAULT_PRODUCT_PAGE } from "@/data/site-content";
 import type { Review, SiteContent } from "@/data/site-content";
 import { useLiveLoad } from "@/lib/realtime-client";
+import { fetchRetry } from "@/lib/fetch-retry";
 
 type Value = SiteContent & { reviews: Review[]; ready: boolean };
 /** A server still on the old single-hero shape: treat it as one slide. */
@@ -27,8 +28,8 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   const [value, setValue] = useState<Value>(DEFAULTS);
   const load = useCallback(async () => {
     const [content, reviews] = await Promise.all([
-      fetch("/api/site-content", { cache: "no-store" }).then(response => response.ok ? response.json() as Promise<SiteContent> : null).catch(() => null),
-      fetch("/api/reviews", { cache: "no-store" }).then(response => response.ok ? response.json() as Promise<{ reviews: Review[] }> : null).catch(() => null),
+      fetchRetry("/api/site-content", [1_000]).then(response => response.ok ? response.json() as Promise<SiteContent> : null).catch(() => null),
+      fetchRetry("/api/reviews", [1_000]).then(response => response.ok ? response.json() as Promise<{ reviews: Review[] }> : null).catch(() => null),
     ]);
     setValue(current => ({ ...current, ...(withDefaults(withSlides(content)) ?? {}), reviews: reviews?.reviews ?? current.reviews, ready: true }));
   }, []);

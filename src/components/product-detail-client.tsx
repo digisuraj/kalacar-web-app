@@ -24,21 +24,21 @@ import { SiteFooter } from "@/components/site-footer";
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
 const savePercent = (price: number, regular: number) => regular > price ? Math.round((1 - price / regular) * 100) : 0;
 
-/** `initialColour` comes from ?colour= so a shared link (or "change" from the cart) opens that colour. */
-export default function ProductDetailClient({ slug, initialColour = "" }: { slug: string; initialColour?: string }) {
+/** `initialProduct` comes with the page, so the photo, price and Buy buttons are there at once. `initialColour` comes from ?colour= so a shared link (or "change" from the cart) opens that colour. */
+export default function ProductDetailClient({ slug, initialColour = "", initialProduct }: { slug: string; initialColour?: string; initialProduct?: StoreItem }) {
   const { products, catalogueLoading, catalogueError, add, lines, openDrawer, canAdd } = useCart();
   const { productPage, reviews } = useSiteContent();
   const proof = useSocialProof(productPage.recentSales.show || productPage.soldThisWeek.show);
   const buyButtons = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const item: StoreItem | undefined = products.find(product => product.slug === slug) ?? products.find(product => product.id === slug);
+  const item: StoreItem | undefined = products.find(product => product.slug === slug) ?? products.find(product => product.id === slug) ?? (catalogueLoading ? initialProduct : undefined);
   const [chosenId, setChosenId] = useState(initialColour);
   const [imageIndex, setImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   // One product view per product opened, reported once its details have loaded.
   const viewed = item?.id ?? "";
   useEffect(() => {
-    const shown = products.find(product => product.id === viewed);
+    const shown = item;
     const first = shown?.variants.find(c => c.id === initialColour) ?? shown?.variants[0];
     if (shown) trackShopEvent("view_item", [{ id: shown.id, name: shown.name, variant: first?.name, price: first?.price ?? shown.price, quantity: 1 }]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once per product, not on every stock refresh
@@ -118,7 +118,7 @@ export default function ProductDetailClient({ slug, initialColour = "" }: { slug
           {stockMessage.tone !== "ok" && <p className={`stock-message ${stockMessage.tone}`} role="status">{stockMessage.text}</p>}
           {stockMessage.tone !== "out" && <DeliveryLine page={productPage} compact />}
           <div className="buy-buttons" ref={buyButtons}>
-            <AddToBagButton id={item.id} variantId={colour?.id} quantity={qty} className="detail-add-button" label="Add to bag" />
+            <AddToBagButton id={item.id} variantId={colour?.id} quantity={qty} className="detail-add-button" label="Add to bag" item={item} />
             <button type="button" className="buy-now-button" disabled={canBuy < 1} onClick={buyNow}><BuyNowLabel buyNow={productPage.buyNow} /></button>
           </div>
           <SecuredBy secured={productPage.securedBy} place="product" />

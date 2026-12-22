@@ -164,7 +164,15 @@ test.describe("no constant calling, and failures don't harm the page", () => {
   test("first load failing explains itself", async ({ page }) => {
     await mockShop(page, { productsStatus: 503 });
     await page.goto("/");
-    await expect(page.locator("#catalogue").getByText("Catalogue is temporarily unavailable.")).toBeVisible();
+    await expect(page.locator("#catalogue").getByText("Catalogue is temporarily unavailable.")).toBeVisible({ timeout: 20000 });
+  });
+  test("a server that is still waking up is asked again, without a reload", async ({ page }) => {
+    const state = await mockShop(page, { productsStatus: 503 });
+    await page.goto("/");
+    await expect.poll(() => state.productCalls).toBe(1);
+    state.productsStatus = 200;
+    await expect(page.locator(".result-count")).toHaveText("3 items");
+    await expect(page.locator("#catalogue .empty-results")).toHaveCount(0);
   });
   test("the page works when the live service can't load", async ({ page }) => {
     await mockShop(page);
