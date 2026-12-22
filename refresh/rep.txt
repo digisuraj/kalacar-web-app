@@ -1,0 +1,383 @@
+
+Running 40 tests using 2 workers
+
+  ✘   2 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✘   1 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓   3 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.4s)
+  ✓   5 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (856ms)
+  ✓   6 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (819ms)
+  ✓   7 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (857ms)
+  ✓   8 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (856ms)
+  ✘   4 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓   9 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.3s)
+  ✘  10 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✘  11 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.1s)
+  ✘  12 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✘  13 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.1s)
+  ✓  15 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (885ms)
+  ✘  14 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓  17 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (834ms)
+  ✓  18 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (921ms)
+  ✘  16 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓  19 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.4s)
+  ✓  20 [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.4s)
+  ✓  21 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.4s)
+  ✓  22 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.3s)
+  ✓  23 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.3s)
+  ✓  24 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.2s)
+  ✓  26 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (1.2s)
+  ✓  27 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (804ms)
+  ✓  28 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (838ms)
+  ✘  25 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✘  29 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓  31 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (773ms)
+  ✘  30 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓  33 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (844ms)
+  ✘  32 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓  35 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (813ms)
+  ✘  34 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓  37 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (826ms)
+  ✘  36 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+  ✓  39 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (823ms)
+  ✓  40 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (845ms)
+  ✘  38 [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti (8.0s)
+
+
+  1) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop/error-context.md
+
+  2) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat1/error-context.md
+
+  3) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat3/error-context.md
+
+  4) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat9/error-context.md
+
+  5) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat10/error-context.md
+
+  6) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat11/error-context.md
+
+  7) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat12/error-context.md
+
+  8) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat13/error-context.md
+
+  9) [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ───
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-desktop-repeat15/error-context.md
+
+  10) [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-phone-repeat4/error-context.md
+
+  11) [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-phone-repeat8/error-context.md
+
+  12) [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-phone-repeat9/error-context.md
+
+  13) [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-phone-repeat11/error-context.md
+
+  14) [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-phone-repeat13/error-context.md
+
+  15) [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-phone-repeat15/error-context.md
+
+  16) [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+
+    Test timeout of 8000ms exceeded.
+
+    Error: locator.check: Test timeout of 8000ms exceeded.
+    Call log:
+      - waiting for getByRole('checkbox', { name: /Gift-ready packaging/ }).first()
+
+
+      45 |   await page.evaluate(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "krushna", variantId: "gold", quantity: 1 }, { id: "ganesh", variantId: "plain", quantity: 1 }])));
+      46 |   await page.goto("/cart");
+    > 47 |   await page.getByRole("checkbox", { name: /Gift-ready packaging/ }).first().check();
+         |                                                                              ^
+      48 |   await expect(page.getByText("+₹49 each").first()).toBeVisible();
+      49 |   await expect(page.getByText("Gift-ready packaging × 2").first()).toBeVisible();
+      50 |   await expect(page.getByText("₹98", { exact: true }).first()).toBeVisible();
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/spotlight-gift.spec.ts:47:78
+
+    Error Context: test-results/spotlight-gift-gift-packaging-is-charged-per-murti-phone-repeat17/error-context.md
+
+  16 failed
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [desktop] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ────
+    [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ──────
+    [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ──────
+    [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ──────
+    [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ──────
+    [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ──────
+    [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ──────
+    [phone] › tests/browser/spotlight-gift.spec.ts:41:1 › gift packaging is charged per murti ──────
+  24 passed (1.6m)

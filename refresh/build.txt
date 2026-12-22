@@ -1,0 +1,125 @@
+
+> kalacar-app@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.5 (webpack)
+✓ Running next.config.ts took 36ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+- Cache Components enabled
+- Partial Prefetching enabled
+- Experiments (use with caution):
+  · cpus: 2
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 14.6s
+  Running TypeScript ...
+  Finished TypeScript in 6.9s ...
+  Collecting page data using 2 workers ...
+  Generating static pages using 2 workers (0/69) ...
+  Generating static pages using 2 workers (17/69) 
+  Generating static pages using 2 workers (34/69) 
+  Generating static pages using 2 workers (51/69) 
+✓ Generating static pages using 2 workers (69/69) in 1211ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)                                        Revalidate  Expire
+┌ ○ /                                                      1m      1h
+├ ○ /_not-found                                            1m      1h
+├ ◐ /about                                                 1m      1h
+├ ○ /account                                               1m      1h
+├ ƒ /api/account/addresses
+├ ƒ /api/account/addresses/[id]
+├ ƒ /api/account/orders
+├ ƒ /api/account/orders/[id]/cancel
+├ ƒ /api/account/orders/[id]/retry
+├ ƒ /api/account/orders/[id]/sync
+├ ƒ /api/admin/campaigns
+├ ƒ /api/admin/categories
+├ ƒ /api/admin/categories/[id]
+├ ƒ /api/admin/checkout-leads
+├ ƒ /api/admin/checkout-leads/[id]
+├ ƒ /api/admin/coupons
+├ ƒ /api/admin/coupons/[id]
+├ ƒ /api/admin/customers
+├ ƒ /api/admin/customers/[id]
+├ ƒ /api/admin/inquiries
+├ ƒ /api/admin/inquiries/[id]
+├ ƒ /api/admin/metrics
+├ ƒ /api/admin/order-messages
+├ ƒ /api/admin/order-sheet
+├ ƒ /api/admin/order-sheet/[id]
+├ ƒ /api/admin/orders
+├ ƒ /api/admin/orders/[id]
+├ ƒ /api/admin/orders/changes
+├ ƒ /api/admin/orders/delete
+├ ƒ /api/admin/owner-emails/test
+├ ƒ /api/admin/pages
+├ ƒ /api/admin/pages/[slug]
+├ ƒ /api/admin/payment-status
+├ ƒ /api/admin/print-label
+├ ƒ /api/admin/products
+├ ƒ /api/admin/products/[id]
+├ ƒ /api/admin/products/[id]/variants/[variantId]
+├ ƒ /api/admin/push
+├ ƒ /api/admin/push/test
+├ ƒ /api/admin/reviews
+├ ƒ /api/admin/reviews/[id]
+├ ƒ /api/admin/settings
+├ ƒ /api/admin/site-content
+├ ƒ /api/admin/uploads
+├ ƒ /api/auth/email-link
+├ ƒ /api/auth/google/callback
+├ ƒ /api/auth/google/start
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/register
+├ ƒ /api/auth/session
+├ ƒ /api/checkout/coupon
+├ ƒ /api/checkout/feedback
+├ ƒ /api/checkout/lead
+├ ƒ /api/checkout/orders
+├ ƒ /api/checkout/verify
+├ ƒ /api/contact
+├ ƒ /api/location/reverse
+├ ƒ /api/pages
+├ ƒ /api/pincode/[pin]
+├ ƒ /api/products
+├ ƒ /api/realtime/auth/customer
+├ ƒ /api/realtime/auth/owner
+├ ƒ /api/realtime/config
+├ ƒ /api/reviews
+├ ƒ /api/settings
+├ ƒ /api/site-content
+├ ƒ /api/social-proof
+├ ƒ /api/visit
+├ ƒ /api/webhooks/razorpay
+├ ○ /cart                                                  1m      1h
+├ ○ /checkout                                              1m      1h
+├ ◐ /contact                                               1m      1h
+├ ◐ /faq                                                   1m      1h
+├ ○ /order-confirmed                                       1m      1h
+├ ○ /order-details                                         1m      1h
+├ ◐ /privacy                                               1m      1h
+├   /products/[slug]                                       1m      1h
+│ └ ◐ /products/[slug]                                     1m      1h
+├ ◐ /returns                                               1m      1h
+├ ƒ /robots.txt
+├ ◐ /safe-transit                                          1m      1h
+├ ◐ /shipping                                              1m      1h
+├ ƒ /sitemap.xml
+├ ◐ /terms                                                 1m      1h
+└ ƒ /uploads/[file]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+
