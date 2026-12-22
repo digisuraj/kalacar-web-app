@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { LocationPicker } from "@/components/location-picker";
 import type { LocationAddress } from "@/components/location-picker";
 
@@ -36,6 +37,12 @@ export function AddressFields({ value, onChange, idPrefix, showLabel = true }: {
   // Latest value, so a slow PIN lookup fills the form as it is *now*, not as it was when typed.
   const latest = useRef(value);
   useEffect(() => { latest.current = value; }, [value]);
+  // Landmark and instructions stay tucked away to keep the form short, unless they already hold something.
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const extrasShown = extrasOpen || Boolean(value.landmark || value.instructions);
+  const landmark = useRef<HTMLInputElement>(null);
+  // Once typed in, the fields stay open even if they are emptied again.
+  const setExtra = (key: "landmark" | "instructions") => (event: { target: { value: string } }) => { setExtrasOpen(true); set(key)(event); };
   const [pinStatus, setPinStatus] = useState<PinStatus>(null);
   const lookupPin = async (pin: string) => {
     setPinStatus({ pin, kind: "checking", text: "Checking PIN…" });
@@ -87,7 +94,6 @@ export function AddressFields({ value, onChange, idPrefix, showLabel = true }: {
     </fieldset>}
     <label>Full name<input required minLength={2} maxLength={160} autoComplete="name" spellCheck={false} enterKeyHint="next" value={value.fullName} onChange={set("fullName")} /></label>
     <label>Mobile number<input required type="tel" inputMode="tel" minLength={10} maxLength={16} autoComplete="tel" spellCheck={false} enterKeyHint="next" value={value.phone} onChange={e => onChange({ ...value, phone: e.target.value.replace(/[^\d+ ]/g, "") })} /></label>
-    <label>Area, building and street<textarea required minLength={8} maxLength={500} autoComplete="street-address" value={value.address} onChange={set("address")} /></label>
     <label className="pin-field">PIN code<input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" spellCheck={false} enterKeyHint="next" aria-describedby={`${idPrefix}-pin-status`} value={value.pincode} onChange={e => changePin(e.target.value)} />
       <span id={`${idPrefix}-pin-status`} className={`pin-status ${pinStatus?.kind ?? ""}`} aria-live="polite">{pinStatus?.kind === "found" && <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}{pinStatus?.text ?? "City and state fill in from the PIN."}</span>
     </label>
@@ -95,8 +101,11 @@ export function AddressFields({ value, onChange, idPrefix, showLabel = true }: {
       <label>City or district<input required maxLength={100} autoComplete="address-level2" enterKeyHint="next" value={value.city} onChange={set("city")} /></label>
       <label>State<input required maxLength={100} autoComplete="address-level1" enterKeyHint="next" list={`${idPrefix}-states`} value={value.state} onChange={set("state")} /></label>
     </div>
+    <label>Area, building and street<textarea required minLength={8} maxLength={500} autoComplete="street-address" value={value.address} onChange={set("address")} /></label>
     <datalist id={`${idPrefix}-states`}>{INDIAN_STATES.map(state => <option key={state} value={state} />)}</datalist>
-    <label>Landmark (optional)<input maxLength={200} autoComplete="off" enterKeyHint="next" value={value.landmark} onChange={set("landmark")} /></label>
-    <label>Delivery instructions (optional)<textarea maxLength={300} autoComplete="off" enterKeyHint="done" value={value.instructions} onChange={set("instructions")} /></label>
+    {extrasShown ? <>
+      <label>Landmark (optional)<input ref={landmark} maxLength={200} autoComplete="off" enterKeyHint="next" value={value.landmark} onChange={setExtra("landmark")} /></label>
+      <label>Delivery instructions (optional)<textarea maxLength={300} autoComplete="off" enterKeyHint="done" value={value.instructions} onChange={setExtra("instructions")} /></label>
+    </> : <button type="button" className="address-link address-extras" onClick={() => { flushSync(() => setExtrasOpen(true)); landmark.current?.focus(); }}>+ Add a landmark or delivery instructions (optional)</button>}
   </>;
 }

@@ -278,6 +278,7 @@ button { color: inherit; }
 .account-orders-title { margin-top: 24px; }
 .address-add, .address-link { min-height: 36px; padding: 6px 2px; border: 0; background: transparent; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .address-link.danger { color: #a14636; }
+.address-extras { justify-self: start; text-align: left; }
 .address-link:disabled, .address-add:disabled { opacity: .55; cursor: wait; }
 .address-list { list-style: none; margin: 16px 0 12px; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .address-card { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--line); background: var(--page); color: var(--ink); font-size: 13px; line-height: 1.55; }
