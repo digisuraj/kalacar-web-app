@@ -235,13 +235,17 @@ test.describe("product page follows the dashboard", () => {
     expect(bag).toContain("ganesh");
     expect(bag).toContain("krushna");
   });
-  test("sticky bar appears after scrolling past the buttons, with an end link", async ({ page }) => {
+  test("sticky bar shows whenever the main buttons are off screen, with an end link", async ({ page }, info) => {
     await mockShop(page, { content: content() });
     await page.goto("/products/ganesh");
     await expect(page.getByRole("heading", { name: "Test Ganesh" })).toBeVisible();
-    await expect(page.locator(".sticky-buy-bar")).toHaveCount(0);
+    const bar = page.locator(".sticky-buy-bar"), main = page.locator(".buy-buttons");
+    // On a phone the price and Buy now are there from the start, before the main buttons come into view.
+    if (info.project.name === "phone") { await expect(bar).toContainText("₹999"); await expect(bar.getByRole("button", { name: "Buy now" })).toBeInViewport(); }
+    await main.scrollIntoViewIfNeeded();
+    await expect(bar).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(page.locator(".sticky-buy-bar")).toBeVisible();
+    await expect(bar).toBeVisible();
     await expect(page.getByRole("link", { name: "Explore more murtis" })).toBeVisible();
     await expectFits(page);
   });
