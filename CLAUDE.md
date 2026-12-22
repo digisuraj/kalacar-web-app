@@ -69,7 +69,7 @@ column holding real data.
 `GOOGLE_MAPS_SERVER_KEY NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY`, `RAZORPAY_WEBHOOK_SECRET` (Razorpay
 keys themselves are saved from the dashboard), `SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD
 MAIL_FROM MAIL_REPLY_TO`, `VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT`,
-`KALACAR_ALLOW_SEARCH`, `KALACAR_LOW_STOCK_THRESHOLD`.
+`META_CAPI_TOKEN` (and `META_CAPI_TEST_CODE` only while testing), `KALACAR_ALLOW_SEARCH`, `KALACAR_LOW_STOCK_THRESHOLD`.
 
 ## Run and check
 
@@ -106,7 +106,9 @@ Open pages once in the browser before running Playwright (the first dev compile 
 - Orders: Razorpay payment + webhook; only paid orders show in Orders, unpaid ones go to Checkouts;
   order sheet; WhatsApp orders entered by the owner; delete test orders; print label; Delhivery
   courier link; owner emails (new order, left checkout, test email); push alerts.
-- Tracking: Meta Pixel / Google tags (`tracking.ts`, `tracking-tags.tsx`).
+- Tracking: Meta Pixel / Google tags (`tracking.ts`, `tracking-tags.tsx`). Paid orders are also sent to
+  Meta from the server (`meta-purchase.ts`, needs `META_CAPI_TOKEN`) with the same event ID as the Pixel,
+  `purchase-<orderId>`, so Meta counts each sale once. Keep the two IDs identical.
 - **Ad results** (which ad brings visitors, add to bag, orders): the visitor's ad comes from
   `utm_content` (or `?ad=`/`utm_campaign`), kept 7 days in localStorage, last ad wins. Saved in
   `kalacar_visits` and `kalacar_campaigns`; paid orders get `kalacar_orders.ad_code`. Code:
