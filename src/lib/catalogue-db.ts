@@ -225,6 +225,11 @@ async function initialize() {
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   const [adColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_orders LIKE 'ad_code'");
   if (!adColumns.length) await db.execute("ALTER TABLE kalacar_orders ADD COLUMN ad_code VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL");
+  // What Meta needs to match a sale to an ad click. Removed as soon as the paid order has been reported.
+  await db.execute(`CREATE TABLE IF NOT EXISTS kalacar_meta_signals (
+    order_id CHAR(36) PRIMARY KEY, fbp VARCHAR(600) NOT NULL DEFAULT '', fbc VARCHAR(600) NOT NULL DEFAULT '', ip VARCHAR(45) NOT NULL DEFAULT '', user_agent VARCHAR(500) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY meta_signals_created (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   const [unslugged] = await db.query<(RowDataPacket & { id: string; name: string })[]>("SELECT id,name FROM kalacar_products WHERE slug IS NULL");
   for (const product of unslugged) await assignSlug(db, product.id, product.name, "");
 }
@@ -745,6 +750,11 @@ function emailCustomer(orderId: string) {
   void import("@/lib/customer-emails").then(mail => mail.sendOrderConfirmation(orderId)).catch(() => undefined);
 }
 
+/** Counts the sale in Meta's ad results. Only for orders that really became paid, once each; a failure never affects the order. */
+function reportPurchase(orderId: string) {
+  void import("@/lib/meta-purchase").then(meta => meta.reportPurchaseToMeta(orderId)).catch(error => console.error("Meta purchase not sent:", error instanceof Error ? error.message : "unknown error"));
+}
+
 /** Runs only when an order first becomes paid, so each order alerts once. Loaded late to keep the database code free of it. */
 function alertOwners(orderId: string) {
   void import("@/lib/owner-alerts").then(alerts => alerts.alertNewPaidOrder(orderId)).catch(() => undefined);
@@ -758,19 +768,21 @@ export async function recordRazorpayWebhook(eventId: string, eventType: string, 
     await connection.beginTransaction();
     const [orderRows] = await connection.execute<OrderRow[]>("SELECT * FROM kalacar_orders WHERE razorpay_order_id=? FOR UPDATE", [payment.order_id]);
     const order = orderRows[0];
-    let newlyPaid = false;
+    let newlyPaid = false, sold = false;
     await connection.execute("INSERT IGNORE INTO kalacar_webhook_events (event_id,event_type) VALUES (?,?)", [eventId, eventType]);
     if (order && payment.amount === Number(order.amount) * 100 && payment.currency === "INR" && payment.status === "captured") {
       const [paid] = await connection.execute<mysql.ResultSetHeader>("UPDATE kalacar_orders SET status='paid',razorpay_payment_id=? WHERE id=? AND status IN ('payment_pending','payment_failed')", [payment.id, order.id]);
       // Money arrived for an order the owner already cancelled: hold it for a refund instead of silently reopening it.
       const [late] = await connection.execute<mysql.ResultSetHeader>("UPDATE kalacar_orders SET status='paid_after_cancel',razorpay_payment_id=? WHERE id=? AND status='cancelled'", [payment.id, order.id]);
       newlyPaid = paid.affectedRows > 0 || late.affectedRows > 0;
+      sold = paid.affectedRows > 0;
       // How the customer paid (upi, card, netbanking…), for the owner's order sheet.
       if (payment.method && /^[a-z_]{2,24}$/.test(payment.method)) await connection.execute("UPDATE kalacar_orders SET payment_method=? WHERE id=? AND payment_method IS NULL", [payment.method, order.id]);
     }
     else if (order && payment.status === "failed") await connection.execute("UPDATE kalacar_orders SET status='payment_failed',razorpay_payment_id=? WHERE id=? AND status='payment_pending'", [payment.id, order.id]);
     await connection.commit();
     if (newlyPaid) { alertOwners(order.id); emailCustomer(order.id); }
+    if (sold) reportPurchase(order.id);
     if (order) signalOrder(order.id);
     return Boolean(order);
   } catch (error) { await connection.rollback(); throw error; }
@@ -783,7 +795,7 @@ export async function markOrderPaid(id: string, razorpayOrderId: string, payment
   const [paid] = await database().execute<mysql.ResultSetHeader>("UPDATE kalacar_orders SET status='paid',razorpay_payment_id=? WHERE id=? AND razorpay_order_id=? AND status IN ('payment_pending','payment_failed')", [paymentId, id, razorpayOrderId]);
   const [late] = await database().execute<mysql.ResultSetHeader>("UPDATE kalacar_orders SET status='paid_after_cancel',razorpay_payment_id=? WHERE id=? AND razorpay_order_id=? AND status='cancelled'", [paymentId, id, razorpayOrderId]);
   if (paid.affectedRows > 0 || late.affectedRows > 0) { alertOwners(id); signalOrder(id); }
-  if (paid.affectedRows > 0) emailCustomer(id);
+  if (paid.affectedRows > 0) { emailCustomer(id); reportPurchase(id); }
   const order = await findOrder(id);
   return order?.status === "paid";
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { creditOrder } from "@/lib/campaigns";
+import { saveMetaSignals } from "@/lib/meta-purchase";
 import { MINUTE, clientIp, limitOrNull } from "@/lib/rate-limit";
 import { attachRazorpayOrder, fillMissingCustomerPhone, findOrCreateGuestCustomer, releaseOrderAfterPaymentSetupFailure, reserveOrder, setOrderGuestToken } from "@/lib/catalogue-db";
 import { createAddress, findMatchingAddress, parseAddress } from "@/lib/addresses";
@@ -72,6 +73,8 @@ export async function POST(request: Request) {
   }
   // Which ad the sale came from. Best effort: never blocks checkout.
   await creditOrder(order.id, data.visit).catch(error => console.error("Order's ad not saved:", error instanceof Error ? error.message : "unknown error"));
+  // Lets the sale be matched to the ad click once it is paid. Best effort: never blocks checkout.
+  await saveMetaSignals(order.id, request).catch(error => console.error("Order's ad signals not saved:", error instanceof Error ? error.message : "unknown error"));
   const guest = signedIn ? null : await guestToken();
   if (guest) {
     try { await setOrderGuestToken(order.id, guest.hash); }
