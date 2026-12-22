@@ -5,8 +5,9 @@ export const MANUAL_PAYMENT_METHODS = ["upi", "cash", "bank", "cod", "card", "ot
 export type ManualPaymentMethod = typeof MANUAL_PAYMENT_METHODS[number];
 const isManualMethod = (value: unknown): value is ManualPaymentMethod => (MANUAL_PAYMENT_METHODS as readonly unknown[]).includes(value);
 
-export type SheetSettings = { costs: Record<string, number>; defaultDeliveryCost: number };
-export const SHEET_DEFAULTS: SheetSettings = { costs: {}, defaultDeliveryCost: 0 };
+/** `adSpend`: what the owner paid for ads in each month, by YYYY-MM. */
+export type SheetSettings = { costs: Record<string, number>; defaultDeliveryCost: number; adSpend: Record<string, number> };
+export const SHEET_DEFAULTS: SheetSettings = { costs: {}, defaultDeliveryCost: 0, adSpend: {} };
 
 export type ManualOrderInput = {
   name: string; phone: string; email: string; address: string; pincode: string; date: string;
@@ -93,7 +94,7 @@ export function parseSheetEdit(body: unknown, manual: boolean, today: string): {
   return Object.keys(edit).length ? { value: edit } : { error: "Nothing to save." };
 }
 
-/** Making cost per colour (by colour id) and the delivery cost used until the owner types the real one. */
+/** Making cost per colour (by colour id), the delivery cost used until the owner types the real one, and ad spend per month. */
 export function parseSheetSettings(body: unknown): { error: string } | { value: SheetSettings } {
   if (!body || typeof body !== "object") return { error: "Invalid settings." };
   const b = body as Record<string, unknown>;
@@ -109,7 +110,17 @@ export function parseSheetSettings(body: unknown): { error: string } | { value: 
     if (cost === null) return { error: "Making costs are whole rupees." };
     costs[id] = cost;
   }
-  return { value: { costs, defaultDeliveryCost } };
+  const adSpend: Record<string, number> = {};
+  const months = b.adSpend && typeof b.adSpend === "object" ? Object.entries(b.adSpend as Record<string, unknown>) : [];
+  if (months.length > 240) return { error: "Too many months of ad cost." };
+  for (const [month, value] of months) {
+    if (value === null || value === "") continue;
+    if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)) return { error: "Ad cost is saved per month." };
+    const spend = rupees(value);
+    if (spend === null) return { error: "Ad cost is whole rupees." };
+    adSpend[month] = spend;
+  }
+  return { value: { costs, defaultDeliveryCost, adSpend } };
 }
 
 /** Reads saved settings, ignoring anything unexpected. */

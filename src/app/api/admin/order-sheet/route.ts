@@ -17,13 +17,16 @@ export async function GET() {
   }
 }
 
-/** Saves making costs per colour and the usual delivery cost. */
+/** Saves making costs per colour, the usual delivery cost and ad cost per month. */
 export async function PUT(request: Request) {
   const denied = await requireOwner();
   if (denied) return denied;
-  const parsed = parseSheetSettings(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  const parsed = parseSheetSettings(body);
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
   try {
+    // A dashboard page opened before ad cost existed doesn't send it: keep what is saved.
+    if (body && !("adSpend" in body)) parsed.value.adSpend = (await getSheetSettings()).adSpend;
     await saveSheetSettings(parsed.value);
     return NextResponse.json({ settings: parsed.value }, { headers: noStore });
   } catch (error) {

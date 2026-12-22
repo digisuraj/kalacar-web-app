@@ -104,7 +104,7 @@ Open pages once in the browser before running Playwright (the first dev compile 
   Add to bag, "Secured by" logos line, secure checkout title, saved/left checkouts, "Before you go"
   leaving survey with WhatsApp first, floating WhatsApp button. All editable with switches.
 - Orders: Razorpay payment + webhook; only paid orders show in Orders, unpaid ones go to Checkouts;
-  order sheet; WhatsApp orders entered by the owner; delete test orders; print label; Delhivery
+  order sheet (called "Order reports" in the dashboard, with ad cost per month and net profit); WhatsApp orders entered by the owner; delete test orders; print label; Delhivery
   courier link; owner emails (new order, left checkout, test email); push alerts.
 - Tracking: Meta Pixel / Google tags (`tracking.ts`, `tracking-tags.tsx`). Paid orders are also sent to
   Meta from the server (`meta-purchase.ts`, needs `META_CAPI_TOKEN`) with the same event ID as the Pixel,
