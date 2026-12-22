@@ -129,14 +129,14 @@ export function BundleBox({ item, products }: { item: StoreItem; products: Store
   </section>;
 }
 
-/** Appears once the main buttons have scrolled out of view. */
+/** Shows the price and Buy now whenever the main buttons are off screen, including on a phone before scrolling down to them. */
 export function StickyBuyBar({ item, price, watch, onAdd, onBuy, disabled, inBag }: { item: StoreItem; price: number; watch: RefObject<HTMLElement | null>; onAdd: () => void; onBuy: () => void; disabled: boolean; inBag: boolean }) {
   const { stickyBar } = useSiteContent().productPage;
   const [show, setShow] = useState(false);
   useEffect(() => {
     const target = watch.current;
     if (!stickyBar.show || !target || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    const observer = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting));
     observer.observe(target);
     return () => observer.disconnect();
   }, [stickyBar.show, watch]);
