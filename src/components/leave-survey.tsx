@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { LeaveSurveySettings } from "@/data/site-content";
 import { SUPPORT_WHATSAPP, whatsappLink } from "@/data/support";
@@ -8,13 +8,13 @@ import { CloseMark, PhoneIcon, WhatsappMark } from "@/components/icons";
 import { useSiteContent } from "@/components/site-content-provider";
 import { trackOtherEvent } from "@/components/tracking-tags";
 
-// Asked at most once per visit, wherever it comes up first (checkout or leaving the shop).
-const SHOWN_KEY = "kalacar.leave-survey-shown";
-export type LeaveSource = "back" | "payment" | "mouse" | "site";
-export type LeaveSurveyHandle = { open: (source: LeaveSource) => boolean };
+// Asked only when Back is pressed to leave, and at most once in 24 hours, wherever it comes up first (checkout or the shop).
+const SHOWN_KEY = "kalacar.leave-survey-shown-at";
+const QUIET_FOR_MS = 24 * 60 * 60 * 1000;
+type LeaveSource = "back" | "site";
 
-const shownThisVisit = () => { try { return sessionStorage.getItem(SHOWN_KEY) === "1"; } catch { return false; } };
-const markShown = () => { try { sessionStorage.setItem(SHOWN_KEY, "1"); } catch { /* fine */ } };
+const shownRecently = () => { try { return Date.now() - Number(localStorage.getItem(SHOWN_KEY) ?? 0) < QUIET_FOR_MS; } catch { return false; } };
+const markShown = () => { try { localStorage.setItem(SHOWN_KEY, String(Date.now())); } catch { /* fine */ } };
 
 /** The panel: a big "talk to a real person" box first, then the owner's questions. */
 function LeavePanel({ settings, source, leadId, onStay, onExit }: { settings: LeaveSurveySettings; source: LeaveSource; leadId: string; onStay: () => void; onExit: () => void }) {
@@ -58,39 +58,25 @@ function LeavePanel({ settings, source, leadId, onStay, onExit }: { settings: Le
 }
 
 /**
- * At checkout: asked when the shopper presses Back, closes the payment window or (computers) moves the pointer
- * out through the top of the page. Answers go to the owner's dashboard.
+ * At checkout: asked only when the shopper presses Back. Waiting, switching tabs, moving the mouse or closing the
+ * payment window never opens it. Answers go to the owner's dashboard.
  */
-export function LeaveSurvey({ ref, enabled, leadId }: { ref?: Ref<LeaveSurveyHandle>; enabled: boolean; leadId: string }) {
+export function LeaveSurvey({ enabled, leadId }: { enabled: boolean; leadId: string }) {
   const { leaveSurvey } = useSiteContent().productPage;
-  const [source, setSource] = useState<LeaveSource | null>(null);
+  const [asking, setAsking] = useState(false);
   const on = enabled && leaveSurvey.show;
-  const open = (next: LeaveSource) => {
-    if (!on || shownThisVisit()) return false;
-    markShown(); setSource(next); return true;
-  };
-  useImperativeHandle(ref, () => ({ open }));
 
   // Back: one extra history entry on this page, so the first Back asks before leaving.
   useEffect(() => {
-    if (!on || shownThisVisit()) return;
+    if (!on || shownRecently()) return;
     window.history.pushState({ ...window.history.state, kalacarLeaveGuard: true }, "");
-    const onBack = () => { if (!open("back")) window.history.back(); };
+    const onBack = () => { if (shownRecently()) { window.history.back(); return; } markShown(); setAsking(true); };
     window.addEventListener("popstate", onBack, { once: true });
     return () => window.removeEventListener("popstate", onBack);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
 
-  useEffect(() => {
-    if (!on || !window.matchMedia("(pointer: fine)").matches) return;
-    const onOut = (event: MouseEvent) => { if (!event.relatedTarget && event.clientY <= 0) open("mouse"); };
-    document.addEventListener("mouseout", onOut);
-    return () => document.removeEventListener("mouseout", onOut);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on]);
-
-  if (!source) return null;
-  return <LeavePanel settings={leaveSurvey} source={source} leadId={leadId} onStay={() => setSource(null)} onExit={() => { const from = source; setSource(null); if (from === "back") window.history.back(); }} />;
+  if (!asking) return null;
+  return <LeavePanel settings={leaveSurvey} source="back" leadId={leadId} onStay={() => setAsking(false)} onExit={() => { setAsking(false); window.history.back(); }} />;
 }
 
 const SITE_ARMED = "kalacar.leave-site-armed";
@@ -111,7 +97,7 @@ export function SiteLeaveGuard() {
     let armed = false;
     try { armed = sessionStorage.getItem(SITE_ARMED) === "1"; } catch { return; }
     const fromOutside = !document.referrer || new URL(document.referrer).origin !== window.location.origin;
-    if (armed || !fromOutside || shownThisVisit()) return;
+    if (armed || !fromOutside || shownRecently()) return;
     try { sessionStorage.setItem(SITE_ARMED, "1"); } catch { return; }
     // The arrival entry is marked; an extra entry is added on top. Coming back to the marked one means "leaving".
     window.history.replaceState({ ...window.history.state, kalacarArrival: true }, "");
@@ -122,7 +108,7 @@ export function SiteLeaveGuard() {
     if (!on) return;
     const onBack = (event: PopStateEvent) => {
       if (!(event.state as { kalacarArrival?: boolean } | null)?.kalacarArrival) return;
-      if (shownThisVisit()) { window.history.back(); return; }
+      if (shownRecently()) { window.history.back(); return; }
       markShown(); setOpen(true);
     };
     window.addEventListener("popstate", onBack);
