@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "mysql2": "^3.24.6",
-    "next": "16.4.5",
+    "next": "16.5.3",
     "nodemailer": "^10.6.10",
     "pusher": "5.3.4",
     "pusher-js": "8.6.0",
@@ -32,7 +32,7 @@
     "@types/sanitize-html": "^2.16.2",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
-    "eslint-config-next": "16.4.5",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "5.1.0"
