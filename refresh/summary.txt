@@ -1,0 +1,10 @@
+ci 0
+tsc 0
+lint 1
+unit 0
+build 0
+seed 0
+html: loading=0 price=0
+real 1
+cold start to products: 175ms
+warm product page: 0.111936s

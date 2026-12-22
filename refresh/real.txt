@@ -1,0 +1,234 @@
+
+Running 8 tests using 2 workers
+
+  ✘  2 [desktop] › tests/browser/real.spec.ts:5:3 › no javascript › html already has the product (8.0s)
+  ✘  1 [phone] › tests/browser/real.spec.ts:5:3 › no javascript › html already has the product (8.0s)
+  ✘  3 [phone] › tests/browser/real.spec.ts:12:1 › never shows Loading, no errors, buys (7.4s)
+  ✘  4 [desktop] › tests/browser/real.spec.ts:12:1 › never shows Loading, no errors, buys (7.4s)
+  ✘  5 [phone] › tests/browser/real.spec.ts:27:1 › home list (5.7s)
+  ✘  6 [desktop] › tests/browser/real.spec.ts:27:1 › home list (5.7s)
+  ✓  7 [phone] › tests/browser/real.spec.ts:32:1 › old file after a deploy reloads once (799ms)
+  ✓  8 [desktop] › tests/browser/real.spec.ts:32:1 › old file after a deploy reloads once (752ms)
+
+
+  1) [desktop] › tests/browser/real.spec.ts:5:3 › no javascript › html already has the product ─────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('h1')
+    Expected: "Test Krishna"
+    Received: "Loading product…"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('h1') with timeout 5000ms
+      - waiting for locator('h1')
+        14 × locator resolved to <h1>Loading product…</h1>
+           - unexpected value "Loading product…"
+
+
+       5 |   test("html already has the product", async ({ page }) => {
+       6 |     await page.goto(URLP);
+    >  7 |     await expect(page.locator("h1")).toHaveText("Test Krishna");
+         |                                      ^
+       8 |     await expect(page.locator(".detail-price")).toContainText("699");
+       9 |     await expect(page.getByRole("button", { name: "Add to bag" }).first()).toBeEnabled();
+      10 |   });
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/real.spec.ts:7:38
+
+    Error Context: test-results/real-no-javascript-html-already-has-the-product-desktop/error-context.md
+
+  2) [desktop] › tests/browser/real.spec.ts:12:1 › never shows Loading, no errors, buys ────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 33
+
+    - Array []
+    + Array [
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    + ]
+
+      21 |   await expect(page.locator(".bag-link-count").first()).toHaveText("1");
+      22 |   await page.waitForTimeout(3500);
+    > 23 |   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+         |                                                                                     ^
+      24 |   expect(errors).toEqual([]);
+      25 |   await page.screenshot({ path: `refresh/real-${info.project.name}.png` });
+      26 | });
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/real.spec.ts:23:85
+
+    Error Context: test-results/real-never-shows-Loading-no-errors-buys-desktop/error-context.md
+
+  3) [desktop] › tests/browser/real.spec.ts:27:1 › home list ───────────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.result-count')
+    Expected: "1 item"
+    Received: "Unavailable"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.result-count') with timeout 5000ms
+      - waiting for locator('.result-count')
+        14 × locator resolved to <p class="result-count">Unavailable</p>
+           - unexpected value "Unavailable"
+
+
+      28 |   await page.route("**/api/products", r => r.abort());
+      29 |   await page.goto("/");
+    > 30 |   await expect(page.locator(".result-count")).toHaveText("1 item");
+         |                                               ^
+      31 | });
+      32 | test("old file after a deploy reloads once", async ({ page }) => {
+      33 |   await page.goto(URLP);
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/real.spec.ts:30:47
+
+    Error Context: test-results/real-home-list-desktop/error-context.md
+
+  4) [phone] › tests/browser/real.spec.ts:5:3 › no javascript › html already has the product ───────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('h1')
+    Expected: "Test Krishna"
+    Received: "Loading product…"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('h1') with timeout 5000ms
+      - waiting for locator('h1')
+        14 × locator resolved to <h1>Loading product…</h1>
+           - unexpected value "Loading product…"
+
+
+       5 |   test("html already has the product", async ({ page }) => {
+       6 |     await page.goto(URLP);
+    >  7 |     await expect(page.locator("h1")).toHaveText("Test Krishna");
+         |                                      ^
+       8 |     await expect(page.locator(".detail-price")).toContainText("699");
+       9 |     await expect(page.getByRole("button", { name: "Add to bag" }).first()).toBeEnabled();
+      10 |   });
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/real.spec.ts:7:38
+
+    Error Context: test-results/real-no-javascript-html-already-has-the-product-phone/error-context.md
+
+  5) [phone] › tests/browser/real.spec.ts:12:1 › never shows Loading, no errors, buys ──────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 32
+
+    - Array []
+    + Array [
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    +   "loading",
+    + ]
+
+      21 |   await expect(page.locator(".bag-link-count").first()).toHaveText("1");
+      22 |   await page.waitForTimeout(3500);
+    > 23 |   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+         |                                                                                     ^
+      24 |   expect(errors).toEqual([]);
+      25 |   await page.screenshot({ path: `refresh/real-${info.project.name}.png` });
+      26 | });
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/real.spec.ts:23:85
+
+    Error Context: test-results/real-never-shows-Loading-no-errors-buys-phone/error-context.md
+
+  6) [phone] › tests/browser/real.spec.ts:27:1 › home list ─────────────────────────────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('.result-count')
+    Expected: "1 item"
+    Received: "Unavailable"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('.result-count') with timeout 5000ms
+      - waiting for locator('.result-count')
+        13 × locator resolved to <p class="result-count">Unavailable</p>
+           - unexpected value "Unavailable"
+
+
+      28 |   await page.route("**/api/products", r => r.abort());
+      29 |   await page.goto("/");
+    > 30 |   await expect(page.locator(".result-count")).toHaveText("1 item");
+         |                                               ^
+      31 | });
+      32 | test("old file after a deploy reloads once", async ({ page }) => {
+      33 |   await page.goto(URLP);
+        at /home/runner/work/kalacar-web-app/kalacar-web-app/tests/browser/real.spec.ts:30:47
+
+    Error Context: test-results/real-home-list-phone/error-context.md
+
+  6 failed
+    [desktop] › tests/browser/real.spec.ts:5:3 › no javascript › html already has the product ──────
+    [desktop] › tests/browser/real.spec.ts:12:1 › never shows Loading, no errors, buys ─────────────
+    [desktop] › tests/browser/real.spec.ts:27:1 › home list ────────────────────────────────────────
+    [phone] › tests/browser/real.spec.ts:5:3 › no javascript › html already has the product ────────
+    [phone] › tests/browser/real.spec.ts:12:1 › never shows Loading, no errors, buys ───────────────
+    [phone] › tests/browser/real.spec.ts:27:1 › home list ──────────────────────────────────────────
+  2 passed (33.0s)
