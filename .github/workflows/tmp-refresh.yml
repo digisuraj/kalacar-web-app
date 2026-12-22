@@ -1,0 +1,27 @@
+name: Temporary dependency refresh
+on:
+  push:
+    branches: [tmp/dependency-refresh]
+permissions:
+  contents: write
+jobs:
+  refresh:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          mkdir -p refresh
+          npm audit --json > refresh/audit-before.json || true
+          npm outdated --json > refresh/outdated.json || true
+          npm audit fix --ignore-scripts > refresh/fix.txt 2>&1 || true
+          npm audit --json > refresh/audit-after.json || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add refresh package.json package-lock.json
+          git commit -m "Refresh result"
+          git push
