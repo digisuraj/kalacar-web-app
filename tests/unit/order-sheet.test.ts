@@ -39,10 +39,15 @@ describe("order sheet cells", () => {
     expect(parseSheetEdit({}, false, TODAY)).toEqual({ error: "Nothing to save." });
   });
   it("keeps making costs per colour and drops empty ones", () => {
-    expect(parseSheetSettings({ defaultDeliveryCost: 80, costs: { "ganesh-gold": 320, "ganesh-red": "" } })).toEqual({ value: { defaultDeliveryCost: 80, costs: { "ganesh-gold": 320 } } });
+    expect(parseSheetSettings({ defaultDeliveryCost: 80, costs: { "ganesh-gold": 320, "ganesh-red": "" } })).toEqual({ value: { defaultDeliveryCost: 80, costs: { "ganesh-gold": 320 }, adSpend: {} } });
     expect(parseSheetSettings({ costs: { a: 1.5 } })).toEqual({ error: "Making costs are whole rupees." });
-    expect(readSheetSettings("not json")).toEqual({ costs: {}, defaultDeliveryCost: 0 });
-    expect(readSheetSettings('{"defaultDeliveryCost":70,"costs":{"a":5}}')).toEqual({ costs: { a: 5 }, defaultDeliveryCost: 70 });
+    expect(readSheetSettings("not json")).toEqual({ costs: {}, defaultDeliveryCost: 0, adSpend: {} });
+    expect(readSheetSettings('{"defaultDeliveryCost":70,"costs":{"a":5}}')).toEqual({ costs: { a: 5 }, defaultDeliveryCost: 70, adSpend: {} });
+  });
+  it("keeps ad cost per month and refuses anything that isn't a month or whole rupees", () => {
+    expect(parseSheetSettings({ adSpend: { "2026-11": 4500, "2026-12": "" } })).toEqual({ value: { costs: {}, defaultDeliveryCost: 0, adSpend: { "2026-11": 4500 } } });
+    expect(parseSheetSettings({ adSpend: { "2026-13": 1 } })).toEqual({ error: "Ad cost is saved per month." });
+    expect(parseSheetSettings({ adSpend: { "2026-11": 10.5 } })).toEqual({ error: "Ad cost is whole rupees." });
   });
   it("uses India's date", () => {
     expect(indiaToday(new Date("2026-11-30T19:00:00Z"))).toBe("2026-12-01");
