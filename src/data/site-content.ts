@@ -67,7 +67,7 @@ export type ProductPageContent = {
   payButton: { label: string; icon: TrustIcon };
   /** Round WhatsApp button on every page. `label` is the small bubble (empty: none). {product} is the murti on product pages. */
   whatsappFloat: { show: boolean; label: string; message: string; productMessage: string };
-  /** Asked when someone leaves: Back or closing payment at checkout (`show`), or Back on the page they arrived on (`siteShow`). */
+  /** Asked when someone leaves: Back at checkout (`show`), or Back on the page they arrived on (`siteShow`). */
   leaveSurvey: LeaveSurveySettings;
   /** A step on the order confirmed page, e.g. a photo of the murti on WhatsApp before dispatch. */
   preDispatch: { show: boolean; title: string; text: string };

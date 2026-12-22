@@ -15,7 +15,7 @@ import type { AddressDraft, SavedAddress } from "@/components/address-fields";
 import { updatesGoTo } from "@/lib/store-info";
 import { trackShopEvent } from "@/components/tracking-tags";
 import { DeliveryLine } from "@/components/product-facts";
-import { LeaveSurvey, type LeaveSurveyHandle } from "@/components/leave-survey";
+import { LeaveSurvey } from "@/components/leave-survey";
 import { FreeRows, PayLabel, PaymentBox, SecuredBy, SecureCheckoutTitle, TaxNote, TrustLine, YouSave } from "@/components/trust";
 import { ArrowRight, BagIcon, External } from "@/components/icons";
 import { orderVisit } from "@/lib/visit-source";
@@ -98,7 +98,6 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
   const [paymentStatus, setPaymentStatus] = useState("");
   const lastAutoSyncAt = useRef(0);
   const products = resolved.map(({ key, product, colour, line }) => ({ key, item: product, colour, quantity: line.quantity }));
-  const survey = useRef<LeaveSurveyHandle>(null);
   const [leadId, setLeadId] = useState("");
   const lastLead = useRef("");
 
@@ -339,7 +338,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
       handler: (payment) => void verifyPayment(order.orderId, payment),
       modal: {
         backdropclose: false, escape: false, handleback: false, confirm_close: true,
-        ondismiss: () => { setError("Payment window closed. Your order is kept for 1 hour: use Retry payment to pay, or Cancel order."); void syncSavedCheckout(activeOrder, true); survey.current?.open("payment"); },
+        ondismiss: () => { setError("Payment window closed. Your order is kept for 1 hour: use Retry payment to pay, or Cancel order."); void syncSavedCheckout(activeOrder, true); },
       },
     });
     checkout.on("payment.failed", result => setError(result.error?.description || "Payment failed. You can try again."));
@@ -378,7 +377,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
       <p className="eyebrow">{step === "cart" ? "YOUR SELECTION" : "SECURE CHECKOUT"}</p>
       <h1>{step === "cart" ? "Your bag" : "Checkout"}</h1>
     </>}
-    {step === "checkout" && <LeaveSurvey ref={survey} enabled={resolved.length > 0} leadId={leadId} />}
+    {step === "checkout" && <LeaveSurvey enabled={resolved.length > 0} leadId={leadId} />}
     {testPayments && <p className="bag-test-note">Test mode: no real payment is taken.</p>}
     {notice && <p className="account-message" role="status">{notice}</p>}
     {unpaid}

@@ -106,11 +106,29 @@ test("checkout: name and mobile come first, the checkout is saved once they're t
   await expect(page.getByRole("button", { name: /^Pay ₹999 securely$/ })).toBeVisible();
 });
 
-test("closing the payment window asks why, once per visit, and sends the answer", async ({ page }) => {
-  const { feedback } = await atCheckout(page);
+test("waiting, moving the mouse out, switching tabs or closing the payment window never asks", async ({ page }) => {
+  await atCheckout(page);
   await page.goto("/checkout");
   await fillAddress(page);
+  const survey = page.getByRole("dialog", { name: "Before you go" });
+  await page.evaluate(() => {
+    document.documentElement.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: null, clientX: 300, clientY: -5 }));
+    window.dispatchEvent(new Event("blur"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.waitForTimeout(1500);
+  await expect(survey).toHaveCount(0);
   await page.getByRole("button", { name: /^Pay / }).click();
+  await expect(page.getByText("Payment window closed.")).toBeVisible();
+  await expect(survey).toHaveCount(0);
+});
+
+test("Back on checkout asks why, sends the answer, and doesn't ask again that day", async ({ page }) => {
+  const { feedback } = await atCheckout(page);
+  await page.goto("/products/ganesh");
+  await page.goto("/checkout");
+  await fillAddress(page);
+  await page.goBack();
   const survey = page.getByRole("dialog", { name: "Before you go" });
   await expect(survey).toBeVisible();
   await survey.getByLabel("I want Cash on Delivery").check();
@@ -122,11 +140,17 @@ test("closing the payment window asks why, once per visit, and sends the answer"
   await survey.getByRole("button", { name: "Continue checkout", exact: true }).click();
   await expect(survey).toHaveCount(0);
   await expect.poll(() => feedback.length).toBe(1);
-  expect(feedback[0]).toMatchObject({ reasons: ["cod", "question"], source: "payment" });
+  expect(feedback[0]).toMatchObject({ reasons: ["cod", "question"], source: "back" });
   expect(typeof feedback[0].leadId).toBe("string");
-  // A second close in the same visit doesn't ask again.
-  await page.getByRole("button", { name: /^Pay / }).click();
-  await expect(page.getByText("Payment window closed.")).toBeVisible();
+  // The next Back simply leaves.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/products\/ganesh$/);
+  // Another tab, or a new visit the same day, doesn't ask either.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/checkout");
+  await expect(page.locator("form.bag-checkout")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/products\/ganesh$/);
   await expect(survey).toHaveCount(0);
 });
 
@@ -145,11 +169,12 @@ test("pressing Back on checkout asks first; Exit then leaves", async ({ page }) 
 });
 
 test("the survey can be turned off", async ({ page }) => {
-  await atCheckout(page, { leaveSurvey: { ...DEFAULT_PRODUCT_PAGE.leaveSurvey, show: false } });
+  await atCheckout(page, { leaveSurvey: { ...DEFAULT_PRODUCT_PAGE.leaveSurvey, show: false, siteShow: false } });
+  await page.goto("/products/ganesh");
   await page.goto("/checkout");
-  await fillAddress(page);
-  await page.getByRole("button", { name: /^Pay / }).click();
-  await expect(page.getByText("Payment window closed.")).toBeVisible();
+  await expect(page.locator("form.bag-checkout")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/products\/ganesh$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
