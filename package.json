@@ -15,7 +15,7 @@
   "dependencies": {
     "mysql2": "^3.24.6",
     "next": "16.5.3",
-    "nodemailer": "^10.6.10",
+    "nodemailer": "^10.6.11",
     "pusher": "5.3.4",
     "pusher-js": "8.6.0",
     "react": "19.3.1",
