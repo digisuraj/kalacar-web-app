@@ -15,13 +15,16 @@ jobs:
         with:
           node-version: 22
       - run: |
-          mkdir -p refresh
-          npm audit --json > refresh/audit-before.json || true
-          npm outdated --json > refresh/outdated.json || true
-          npm audit fix --ignore-scripts > refresh/fix.txt 2>&1 || true
+          npm view next versions --json | grep -E '"16\.[45]\.[0-9]+"' > refresh/next-versions.txt
+          npm install --ignore-scripts --save-exact next@16.4.5 sanitize-html@2.19.0 react@19.3.1 react-dom@19.3.1 > refresh/install.txt 2>&1
+          npm install --ignore-scripts --save-exact -D eslint-config-next@16.4.5 >> refresh/install.txt 2>&1
+          npm uninstall --ignore-scripts @types/nodemailer >> refresh/install.txt 2>&1
+          npm install --ignore-scripts nodemailer@^10.6.10 >> refresh/install.txt 2>&1
+          npm audit fix --ignore-scripts >> refresh/install.txt 2>&1 || true
           npm audit --json > refresh/audit-after.json || true
+          npm ls launder vite cross-spawn semver minimatch mysql2 next nodemailer > refresh/ls.txt 2>&1 || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add refresh package.json package-lock.json
-          git commit -m "Refresh result"
+          git commit -m "Refresh result 2"
           git push
