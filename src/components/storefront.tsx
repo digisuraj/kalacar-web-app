@@ -20,7 +20,7 @@ import { productPath } from "@/lib/permalinks";
 const categoriesOf = (item: StoreItem) => item.categories?.length ? item.categories : [item.deity];
 
 export default function Storefront() {
-  const { home, productPage } = useSiteContent();
+  const { home, productPage, settled } = useSiteContent();
   const logo = useLogo();
   const { products, catalogueLoading, catalogueError } = useCart();
   const [activeFilter, setActiveFilter] = useState("All murtis");
@@ -55,7 +55,7 @@ export default function Storefront() {
   const filtered = selectedFilter !== "All murtis" || Boolean(search.trim());
 
   return (
-    <main className="storefront" id="top">
+    <main className={settled ? "storefront" : "storefront content-pending"} id="top">
       {process.env.NODE_ENV === "development" && <p className="local-data-notice" role="note">Local development · Catalogue values come from the temporary database. Confirm product facts, prices, and stock before launch. Payments remain in test mode.</p>}
 
       <div className={home.hero.show && home.hero.slides.some(slide => slide.backgroundImage) ? "home-top over-photo" : "home-top"}>
@@ -108,7 +108,7 @@ export default function Storefront() {
             <h2 id="catalogue-title">{section.showTitle && section.title ? section.title : <span className="sr-only">Murtis</span>}</h2>
             {section.showDescription && section.description && <p className="catalogue-description">{section.description}</p>}
           </div>
-          <p className="result-count">{catalogueLoading ? "Loading…" : catalogueError ? "Unavailable" : `${visibleItems.length} ${visibleItems.length === 1 ? "item" : "items"}`}</p>
+          <p className="result-count">{catalogueLoading ? "" : catalogueError ? "Unavailable" : `${visibleItems.length} ${visibleItems.length === 1 ? "item" : "items"}`}</p>
         </div>
 
         {(section.showFilters || filtered) && <div className="catalogue-controls">
@@ -128,7 +128,7 @@ export default function Storefront() {
           <p className="reference-note">Prices and stock from the current catalogue.</p>
         </div>}
 
-        {catalogueError ? <div className="empty-results" role="alert"><p>{catalogueError}</p></div> : catalogueLoading ? <div className="empty-results" role="status"><p>Loading the current catalogue…</p></div> : visibleItems.length > 0 ? (
+        {catalogueError ? <div className="empty-results" role="alert"><p>{catalogueError}</p></div> : catalogueLoading ? <div className="catalogue-waiting" role="status"><span className="sr-only">Loading murtis</span></div> : visibleItems.length > 0 ? (
           <div className="product-grid">
             {visibleItems.map((item, index) => (
               <article className="product-card" key={item.id}>

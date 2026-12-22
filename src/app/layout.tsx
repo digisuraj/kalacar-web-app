@@ -11,6 +11,7 @@ import { WhatsappFloat } from "@/components/whatsapp-float";
 import { SiteLeaveGuard } from "@/components/leave-survey";
 import { cachedSeo } from "@/lib/seo-cache";
 import { siteOrigin } from "@/lib/seo";
+import { cachedSiteContent } from "@/lib/site-content-cache";
 import "./globals.css";
 
 // Headings: Marcellus (classical, inscription-style serif; one weight). Everything else: Jost. Served from this site.
@@ -30,10 +31,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const content = await cachedSiteContent();
   return (
     <html lang="en" data-theme="light" data-scroll-behavior="smooth" className={`${display.variable} ${body.variable}`}>
-      <body><CartProvider><SiteContentProvider><TrackingTags /><FestiveOverlay /><StoreGate>{children}</StoreGate><CartDrawer /><WhatsappFloat /><SiteLeaveGuard /></SiteContentProvider></CartProvider></body>
+      <body><CartProvider><SiteContentProvider initial={content}><TrackingTags /><FestiveOverlay /><StoreGate>{children}</StoreGate><CartDrawer /><WhatsappFloat /><SiteLeaveGuard /></SiteContentProvider></CartProvider></body>
     </html>
   );
 }

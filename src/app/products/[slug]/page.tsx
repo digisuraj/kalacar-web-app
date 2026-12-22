@@ -6,6 +6,8 @@ import { currentProductSlug } from "@/lib/catalogue-db";
 import { listShopProducts } from "@/lib/shop-products";
 import { jsonForScript, productJsonLd, productSeo } from "@/lib/product-seo";
 import { getProductPage } from "@/lib/site-content";
+import { openShopProducts } from "@/lib/shop-open-products";
+import { CatalogueSeed } from "@/components/catalogue-seed";
 import { DEFAULT_PRODUCT_PAGE } from "@/data/site-content";
 
 export const instant = false;
@@ -43,9 +45,12 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const current = await currentSlug(slug);
   if (current && current !== slug) permanentRedirect(`/products/${current}${initialColour ? `?colour=${initialColour}` : ""}`);
   const product = current ? await productFor(current) : null;
+  // Sent with the page, so the shopper sees the murti and its price at once instead of "Loading product…".
+  const products = await openShopProducts();
   const delivery = product ? (await getProductPage().catch(() => DEFAULT_PRODUCT_PAGE)).delivery : null;
   return <>
     {product && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(productJsonLd(product, delivery?.estimate)) }} />}
-    <ProductDetailClient slug={slug} initialColour={initialColour} />
+    <CatalogueSeed products={products} />
+    <ProductDetailClient slug={slug} initialColour={initialColour} initialProduct={products.find(item => item.id === product?.id)} />
   </>;
 }

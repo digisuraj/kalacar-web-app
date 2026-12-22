@@ -1,6 +1,7 @@
 "use client";
 
 import { useLiveLoad } from "@/lib/realtime-client";
+import { fetchRetry } from "@/lib/fetch-retry";
 import { trackShopEvent } from "@/components/tracking-tags";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -26,6 +27,8 @@ type CartContextValue = {
   canAdd: (id: string, variantId?: string) => boolean;
   colourOf: (product: StoreItem, variantId?: string) => StoreColour | undefined;
   products: StoreItem[];
+  /** Products that came with the page, used until the live list arrives. */
+  seedProducts: (items: StoreItem[]) => void;
   catalogueLoading: boolean;
   catalogueError: string;
   clear: () => void;
@@ -110,7 +113,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const loadedProducts = useRef(false);
   const loadProducts = useCallback(async () => {
     try {
-      const response = await fetch("/api/products", { cache: "no-store" });
+      const response = await fetchRetry("/api/products");
       // A closed shop must stop showing products; other failures keep what's already on screen.
       if (response.status === 403) { loadedProducts.current = false; setProducts([]); }
       if (!response.ok) throw new Error("Catalogue is temporarily unavailable.");
@@ -119,6 +122,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setProducts(data.products); setCatalogueError("");
     } catch (error) { if (!loadedProducts.current) setCatalogueError(error instanceof Error ? error.message : "Catalogue is temporarily unavailable."); }
     finally { setCatalogueLoading(false); }
+  }, []);
+  const seedProducts = useCallback((items: StoreItem[]) => {
+    if (loadedProducts.current || !items.length) return;
+    loadedProducts.current = true;
+    setProducts(items); setCatalogueLoading(false);
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- first load of the catalogue
   useEffect(() => { void loadProducts(); }, [loadProducts]);
@@ -212,8 +220,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return Boolean(colour) && inCart(lines, id, colour!.id, products) < colour!.stock;
     };
     const clear = () => setLines([]);
-    return { lines, resolved, count, subtotal, add, setQuantity, remove, changeColour, canAdd, colourOf, products, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
-  }, [lines, products, add, setQuantity, remove, changeColour, colourOf, inCart, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift]);
+    return { lines, resolved, count, subtotal, add, setQuantity, remove, changeColour, canAdd, colourOf, products, seedProducts, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
+  }, [lines, products, seedProducts, add, setQuantity, remove, changeColour, colourOf, inCart, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
@@ -224,12 +232,14 @@ export function useCart() {
   return cart;
 }
 
-export function AddToBagButton({ id, variantId, quantity = 1, className = "add-button", disabled = false, label = "Add to bag" }: { id: string; variantId?: string; quantity?: number; className?: string; disabled?: boolean; label?: string }) {
+export function AddToBagButton({ id, variantId, quantity = 1, className = "add-button", disabled = false, label = "Add to bag", item }: { id: string; variantId?: string; quantity?: number; className?: string; disabled?: boolean; label?: string; item?: StoreItem }) {
   const { add, canAdd, openDrawer, products, colourOf } = useCart();
-  const product = products.find(item => item.id === id);
+  const listed = products.find(product => product.id === id);
+  // `item` is the product that came with the page, shown before the shop's list is ready.
+  const product = listed ?? item;
   const stock = (product && colourOf(product, variantId)?.stock) ?? 0;
   const soldOut = disabled || stock < 1;
-  const allInBag = !soldOut && !canAdd(id, variantId);
+  const allInBag = !soldOut && Boolean(listed) && !canAdd(id, variantId);
   return (
     <button
       className={className}

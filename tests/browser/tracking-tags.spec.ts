@@ -60,7 +60,7 @@ test("shopping steps reach Meta and Google: view, add to bag, checkout, and one 
   await page.getByRole("button", { name: /^Pay / }).click();
   // The thank-you page has its own URL, so Meta and Google can count it as a conversion page too.
   await expect(page).toHaveURL(new RegExp(`/order-confirmed\\?order=${ORDER}$`));
-  await expect(page.getByText("Thank you, your order is confirmed")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Thank you, your order is confirmed" })).toBeVisible();
   // Opening checkout reaches Meta as a custom ViewCheckout event.
   expect(await page.evaluate(() => (window as unknown as { fbq: { queue: unknown[][] } }).fbq.queue.filter(args => args[0] === "trackCustom").map(args => args[1]))).toEqual(["ViewCheckout"]);
   // Buy now adds to the bag too. The purchase carries the amount paid and the order ID, so Meta can drop repeats.
