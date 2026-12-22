@@ -98,3 +98,37 @@ test("the thank-you page doesn't thank anyone for an order it can't find", async
   await page.goto("/order-confirmed");
   await expect(page.getByRole("heading", { name: "We couldn't find this order" })).toBeVisible();
 });
+
+test("checkout asks for the PIN before the address, and keeps landmark and instructions tucked away until wanted", async ({ page }) => {
+  await mockShop(page);
+  const bodies: { customer: Record<string, string> }[] = [];
+  await page.route("**/api/pincode/411001", route => route.fulfill({ json: { found: true, city: "Pune", state: "Maharashtra" } }));
+  await page.route("**/api/checkout/orders", route => { bodies.push(route.request().postDataJSON()); return route.fulfill({ json: { orderId: ORDER, razorpayOrderId: "order_guest", amount: 99900, currency: "INR", keyId: "rzp_test_x" } }); });
+  await page.route("https://checkout.razorpay.com/**", route => route.fulfill({ contentType: "text/javascript", body: "window.Razorpay = class { on() {} open() {} };" }));
+  await page.addInitScript(() => localStorage.setItem("kalacar-demo-cart-v1", JSON.stringify([{ id: "ganesh", variantId: "plain", quantity: 1 }])));
+  await page.goto("/checkout");
+  await expect(page.getByLabel("Full name")).toBeVisible();
+  const labels = await page.locator("form.bag-checkout label").allTextContents();
+  const at = (start: string) => labels.findIndex(text => text.startsWith(start));
+  const order = ["Full name", "Mobile number", "PIN code", "City", "State", "Area, building", "Email"].map(at);
+  expect(order).not.toContain(-1);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  await expect(page.getByLabel("Landmark")).toHaveCount(0);
+  await expect(page.getByLabel("Delivery instructions")).toHaveCount(0);
+  await page.getByLabel("Full name").fill("Guest Buyer");
+  await page.getByLabel("Mobile number").fill("9876543210");
+  await page.getByLabel("PIN code").fill("411001");
+  await expect(page.getByLabel("City")).toHaveValue("Pune");
+  await expect(page.getByLabel("State")).toHaveValue("Maharashtra");
+  await page.getByLabel("Area, building and street").fill("1 Temple Road, Shivaji Nagar");
+  await page.getByLabel("Email").fill("guest@example.test");
+  await page.getByRole("button", { name: "Add a landmark or delivery instructions" }).click();
+  await expect(page.getByLabel("Landmark")).toBeFocused();
+  await page.getByLabel("Landmark").fill("Ganesh Mandir");
+  await page.getByLabel("Landmark").fill("");
+  await expect(page.getByLabel("Landmark")).toBeVisible();
+  await page.getByLabel("Landmark").fill("Ganesh Mandir");
+  await page.getByRole("button", { name: /^Pay / }).click();
+  await expect.poll(() => bodies.length).toBe(1);
+  expect(bodies[0].customer).toMatchObject({ city: "Pune", state: "Maharashtra", landmark: "Ganesh Mandir" });
+});
