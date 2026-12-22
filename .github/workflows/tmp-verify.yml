@@ -14,7 +14,7 @@ jobs:
         image: mysql:8
         env: { MYSQL_ROOT_PASSWORD: ci-only, MYSQL_DATABASE: u480209824_temp_db, MYSQL_USER: u480209824_shreyasdamase, MYSQL_PASSWORD: ci-only }
         ports: ["3306:3306"]
-        options: --health-cmd="mysqladmin ping -pci-only" --health-interval=5s --health-retries=20
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-only" --health-interval=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,21 +29,21 @@ jobs:
           export TEST_BROWSER=$(which google-chrome)
           if [ "short" = full ]; then
             mv tests/browser/real.spec.ts /tmp/; (npm start > refresh/server.txt 2>&1 & echo $! > /tmp/pid)
-            for i in $(seq 30); do curl -s -o /dev/null http://localhost:3000/faq && break; sleep 1; done
-            npx playwright test > refresh/e2e.txt 2>&1; echo "e2e $?" >> refresh/summary.txt
+            for i in $(seq 30); do curl -s -m 20 -o /dev/null http://localhost:3000/faq && break; sleep 1; done
+            timeout 700 npx playwright test > refresh/e2e.txt 2>&1; echo "e2e $?" >> refresh/summary.txt
             pkill -f next-server; pkill -f "next start"; sleep 2; mv /tmp/real.spec.ts tests/browser/
           fi
           export DB_HOST=127.0.0.1 DB_NAME=u480209824_temp_db DB_USER=u480209824_shreyasdamase DB_PASSWORD=ci-only NEXT_PUBLIC_SITE_URL=http://localhost:3000
           (npm start > refresh/server-db.txt 2>&1 &)
-          for i in $(seq 30); do curl -s -o /dev/null http://localhost:3000/faq && break; sleep 1; done
-          curl -s http://localhost:3000/api/products > refresh/api0.txt
-          mysql -h127.0.0.1 -uroot -pci-only u480209824_temp_db -e "INSERT INTO kalacar_products (id,name,deity,image,image_alt,placement,price,original_price,stock,slug,tagline) VALUES ('tk','Test Krishna','Krishna','/favicon.ico','','',699,699,9,'test-krishna','A test'); INSERT INTO kalacar_product_variants (id,product_id,name,gallery,price,original_price,stock) VALUES ('tk-s','tk','Standard','[\"/favicon.ico\"]',699,699,9)" 2> refresh/seed.txt; sleep 16
-          echo "html: loading=$(curl -s http://localhost:3000/products/test-krishna | sed 's/<script.*<\/script>//g' | grep -c 'Loading product') price=$(curl -s http://localhost:3000/products/test-krishna | grep -c 'detail-price')" >> refresh/summary.txt
-          npx playwright test real > refresh/real.txt 2>&1; echo "real $?" >> refresh/summary.txt
+          for i in $(seq 30); do curl -s -m 20 -o /dev/null http://localhost:3000/faq && break; sleep 1; done
+          curl -s -m 20 http://localhost:3000/api/products > refresh/api0.txt
+          mysql -h127.0.0.1 -uroot -pci-only u480209824_temp_db -e "INSERT INTO kalacar_products (id,name,deity,image,image_alt,placement,price,original_price,stock,slug,tagline) VALUES ('tk','Test Krishna','Krishna','/favicon.ico','','',699,699,9,'test-krishna','A test'); INSERT INTO kalacar_product_variants (id,product_id,name,gallery,price,original_price,stock) VALUES ('tk-s','tk','Standard','[\"/favicon.ico\"]',699,699,9)" > refresh/seed.txt 2>&1; echo "seed $?" >> refresh/summary.txt; sleep 16
+          echo "html: loading=$(curl -s -m 20 http://localhost:3000/products/test-krishna | sed 's/<script.*<\/script>//g' | grep -c 'Loading product') price=$(curl -s -m 20 http://localhost:3000/products/test-krishna | grep -c 'detail-price')" >> refresh/summary.txt
+          timeout 700 npx playwright test real > refresh/real.txt 2>&1; echo "real $?" >> refresh/summary.txt
           pkill -f next-server; pkill -f "next start"; sleep 3
           s=$(date +%s%3N); (npm start > refresh/server-cold.txt 2>&1 &)
-          until curl -s http://localhost:3000/api/products | grep -q krishna; do sleep 0.05; done; echo "cold start to products: $(($(date +%s%3N)-s))ms" >> refresh/summary.txt
-          curl -s -o /dev/null -w "warm product page: %{time_total}s\n" http://localhost:3000/products/test-krishna >> refresh/summary.txt
+          for i in $(seq 600); do curl -s -m 5 http://localhost:3000/api/products | grep -q krishna && break; sleep 0.05; done; echo "cold start to products: $(($(date +%s%3N)-s))ms" >> refresh/summary.txt
+          curl -s -m 20 -o /dev/null -w "warm product page: %{time_total}s\n" http://localhost:3000/products/test-krishna >> refresh/summary.txt
           rm -rf test-results
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -- package-lock.json package.json next-env.d.ts tsconfig.json 2>/dev/null
