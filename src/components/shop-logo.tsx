@@ -8,12 +8,12 @@ import { DEFAULT_BRAND, DEFAULT_LOGO } from "@/data/site-content";
 
 /** The owner's logo from dashboard Settings (or the built-in one), with its colour and size choices. */
 export function useLogo() {
-  const { brand = DEFAULT_BRAND, ready } = useSiteContent();
+  const { brand = DEFAULT_BRAND, settled } = useSiteContent();
   const own = Boolean(brand.logo) && !brand.white;
   return {
     src: brand.logo || DEFAULT_LOGO,
     // Until the settings arrive the logo keeps its space but stays invisible, so the built-in white logo never flashes first.
-    className: `brand-logo${own ? " own-colours" : ""}${brand.width ? " sized" : ""}${ready ? "" : " logo-pending"}`,
+    className: `brand-logo${own ? " own-colours" : ""}${brand.width ? " sized" : ""}${settled ? "" : " logo-pending"}`,
     style: brand.width ? { "--logo-w": `${brand.width}px` } as CSSProperties : undefined,
   };
 }

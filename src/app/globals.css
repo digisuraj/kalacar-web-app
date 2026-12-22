@@ -1060,6 +1060,9 @@ button { color: inherit; }
 .brand-logo.own-colours, :root[data-theme="dark"] .brand-logo.own-colours, .footer-wordmark .brand-logo.own-colours { filter: none; }
 .home-top.over-photo .brand-logo.own-colours { filter: none; }
 .brand-logo.logo-pending { visibility: hidden; }
+/* Only when the page came without the owner's texts: the built-in ones keep their space but never flash first. */
+.content-pending .home-hero-copy, .content-pending .catalogue-heading { visibility: hidden; }
+.catalogue-waiting { min-height: 320px; }
 .shop-header .brand-logo.sized, .shop-logo .brand-logo.sized { width: var(--logo-w); max-width: none; }
 @media (max-width: 620px) { .shop-header .brand-logo.sized, .shop-logo .brand-logo.sized { width: calc(var(--logo-w) * .7); } }
 

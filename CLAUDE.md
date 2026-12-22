@@ -100,7 +100,8 @@ Open pages once in the browser before running Playwright (the first dev compile 
 
 - Catalogue with colours/variants, stock, gift packaging, coupons, reviews, Google reviews, SEO
   settings and permalinks, festive overlay, store open/closed switch.
-- Loading: product and home pages carry their products (`shop-open-products.ts`, `catalogue-seed.tsx`), then the
+- Loading: every page carries the owner's texts, photos and logo (`site-content-cache.ts`, cleared on save), so the
+  built-in defaults never show first; product and home pages also carry their products (`shop-open-products.ts`, `catalogue-seed.tsx`), then the
   browser refreshes them from `/api/products`. Hostinger stops the server after 5 quiet minutes, so shop data
   is requested with `fetch-retry.ts`; `load-problem.tsx` reloads a page left open across a deploy.
 - Trust and checkout: trust strip (up to 4 items, reorderable), delivery dates by pincode above

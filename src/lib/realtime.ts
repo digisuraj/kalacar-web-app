@@ -1,9 +1,11 @@
 import type { RowDataPacket } from "mysql2/promise";
+import { revalidateTag } from "next/cache";
 import Pusher from "pusher";
 import { addressDb } from "@/lib/catalogue-db";
 import { OWNER_CHANNEL, SHOP_CHANNEL, customerChannel } from "@/lib/realtime-channels";
 import type { Topic } from "@/lib/realtime-channels";
 import { forgetShopProducts } from "@/lib/shop-products";
+import { SITE_CONTENT_TAG } from "@/lib/site-content-cache";
 
 // Tells open pages that something changed, after it's saved. A lost signal is never fatal: pages
 // also reload on returning to the tab, on reconnecting, and on a slow timer. Signals carry no data.
@@ -40,6 +42,8 @@ const WHO_HEARS: Record<Exclude<Topic, "orders">, string[]> = {
 
 export function announce(topic: Exclude<Topic, "orders">) {
   if (topic === "products") forgetShopProducts();
+  // Pages carry the owner's texts and photos, so a change must reach the next page opened. A save never fails because of it.
+  if (topic === "store") try { revalidateTag(SITE_CONTENT_TAG, { expire: 0 }); } catch (error) { console.error("Page content not refreshed:", error instanceof Error ? error.message : "unknown error"); }
   send(WHO_HEARS[topic], topic);
 }
 
