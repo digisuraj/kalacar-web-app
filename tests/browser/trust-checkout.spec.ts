@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_HOME, DEFAULT_PRODUCT_PAGE } from "../../src/data/site-content";
-import { mockShop } from "./mock-shop";
+import { PRODUCTS, mockShop } from "./mock-shop";
 
 // Trust and reassurance: trust strip, delivery dates, payment box, floating WhatsApp, saved checkouts and the leaving survey.
 const content = (productPage: object = {}) => ({ home: DEFAULT_HOME, productPage: { ...DEFAULT_PRODUCT_PAGE, ...productPage }, collections: [] });
@@ -37,8 +37,29 @@ test("product page: trust strip, Buy now with UPI, delivery dates and a WhatsApp
   await expect(strip.locator("li b")).toHaveText(["Photo & video", "Breakage covered", "Secure payment", "Customer support"]);
   await expect(page.locator(".detail-copy").getByRole("button", { name: /Buy now/ })).toContainText("UPI");
   await expect(page.locator(".delivery-line .delivery-dates")).toHaveText(["Fri 4 Dec", "Wed 9 Dec"]);
+  await page.locator(".detail-lower").evaluate(section => section.scrollIntoView());
   await page.getByRole("button", { name: "Chat with us on WhatsApp" }).click();
   expect(decodeURIComponent((await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened))[0])).toContain("question about Test Ganesh");
+});
+
+test("the WhatsApp button waits until the highlights are scrolled past, and goes away again above them", async ({ page }) => {
+  await mockShop(page, { content: content(), products: PRODUCTS.map(product => ({ ...product, highlights: ["Premium Build Quality", "Easy to Clean", "Breakage Protection", "Gift Packaging Available"] })) });
+  const button = page.getByRole("button", { name: "Chat with us on WhatsApp" }), highlights = page.locator(".buy-box");
+  await page.goto("/");
+  await expect(button).toBeVisible();
+  await page.goto("/products/ganesh");
+  await expect(page.getByText("Gift Packaging Available")).toBeAttached();
+  await page.waitForTimeout(600);
+  await expect(button).toHaveCount(0);
+  await page.evaluate(() => { const box = document.querySelector(".buy-box")!.getBoundingClientRect(); window.scrollTo(0, box.bottom + window.scrollY - window.innerHeight + 40); });
+  await page.waitForTimeout(300);
+  await expect(button).toHaveCount(0);
+  await page.locator(".detail-lower").evaluate(section => section.scrollIntoView());
+  await expect(button).toBeVisible();
+  // Never on top of the buying box.
+  expect((await button.boundingBox())!.y).toBeGreaterThan(await highlights.evaluate(box => box.getBoundingClientRect().bottom));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(button).toHaveCount(0);
 });
 
 test("the WhatsApp button can be turned off, and the strip can be hidden", async ({ page }) => {
