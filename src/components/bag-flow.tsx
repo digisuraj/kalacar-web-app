@@ -1,12 +1,13 @@
 "use client";
 
+import { lineTotal } from "@/lib/pair-offer";
 import { SUPPORT_WHATSAPP, whatsappLink } from "@/data/support";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { CouponBox, type AppliedCoupon } from "@/components/coupon-box";
-import { BagLines, GiftChoice, money } from "@/components/bag-lines";
+import { BagLines, GiftChoice, money, SubtotalRows } from "@/components/bag-lines";
 import { useCart } from "@/components/cart-provider";
 import { useSiteContent } from "@/components/site-content-provider";
 import type { RazorpayPaymentSuccess } from "@/types/razorpay";
@@ -128,7 +129,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
   useEffect(() => {
     if (step !== "checkout" || checkoutViewed.current || !resolved.length) return;
     checkoutViewed.current = true;
-    trackShopEvent("view_checkout", resolved.map(({ product, colour, line }) => ({ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: line.quantity })));
+    trackShopEvent("view_checkout", resolved.map(({ product, colour, line }) => ({ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: line.quantity })), { value: resolved.reduce((sum, { product, colour, line }) => sum + lineTotal(colour.price, line.quantity, product.pairOffer), 0) });
   }, [step, resolved]);
 
   useEffect(() => {
@@ -297,7 +298,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
 
   async function startCheckout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
-    trackShopEvent("begin_checkout", resolved.map(({ product, colour, line }) => ({ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: line.quantity })));
+    trackShopEvent("begin_checkout", resolved.map(({ product, colour, line }) => ({ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: line.quantity })), { value: subtotal });
     try { await placeOrder(); }
     catch (checkoutError) { setError(checkoutError instanceof Error ? checkoutError.message : "Could not start checkout."); }
     finally { setBusy(false); }
@@ -351,7 +352,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
   const stockProblem = products.some(({ colour, quantity }) => colour.stock < quantity);
   const signIn = () => router.push("/account?next=%2Fcheckout");
   const totals = <div className="bag-totals">
-    <div><span>Subtotal</span><span>{money(subtotal)}</span></div>
+    <SubtotalRows />
     {discount > 0 && <div className="cart-discount"><span>Coupon {coupon?.code}</span><span>−{money(discount)}</span></div>}
     {giftTotal > 0 && <div><span>{giftOffer?.title}{count > 1 && ` × ${count}`}</span><span>{money(giftTotal)}</span></div>}
     <FreeRows page={productPage} />

@@ -1,3 +1,5 @@
+import type { PairOffer } from "@/lib/pair-offer";
+
 export type ProductAccordion = {
   id: string;
   title: string;
@@ -40,6 +42,8 @@ export type StoreItem = {
   placement: string;
   description?: string;
   bundleIds?: string[];
+  /** Two of this murti at one price. Missing or off: no card, and every piece costs the same. */
+  pairOffer?: PairOffer;
   accordions: ProductAccordion[];
   gallery: string[];
   price: number;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { BagLines, GiftChoice, money } from "@/components/bag-lines";
+import { BagLines, GiftChoice, money, SubtotalRows } from "@/components/bag-lines";
 import { CHECKOUT_PATHS, useCart } from "@/components/cart-provider";
 import { ArrowRight, BagIcon, CloseMark } from "@/components/icons";
 import { useSiteContent } from "@/components/site-content-provider";
@@ -63,7 +63,7 @@ export default function CartDrawer() {
         {!catalogueError && !catalogueLoading && resolved.length > 0 && <footer className="bag-foot">
           <GiftChoice />
           <div className="bag-totals">
-            <div><span>Subtotal</span><span>{money(subtotal)}</span></div>
+            <SubtotalRows />
             {giftTotal > 0 && <div><span>{giftOffer?.title}{count > 1 && ` × ${count}`}</span><span>{money(giftTotal)}</span></div>}
             <FreeRows page={productPage} />
             <div className="bag-total"><span>Total</span><strong>{money(subtotal + giftTotal)}</strong></div>

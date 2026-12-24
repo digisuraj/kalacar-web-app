@@ -1,3 +1,4 @@
+import { lineSaving, lineTotal, readPairOffer } from "@/lib/pair-offer";
 import mysql, { type RowDataPacket } from "mysql2/promise";
 import { randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual, createHash } from "node:crypto";
 import { promisify } from "node:util";
@@ -195,6 +196,11 @@ async function initialize() {
   // Each review can be left out of the product page list while still counting towards its stars.
   const [reviewProductColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_reviews LIKE 'show_on_product'");
   if (!reviewProductColumns.length) await db.execute("ALTER TABLE kalacar_reviews ADD COLUMN show_on_product TINYINT(1) NOT NULL DEFAULT 1 AFTER show_on_home");
+  // "Buy 2" offer: its words and price with the product, and what it took off with the order.
+  const [pairColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_products LIKE 'pair_offer'");
+  if (!pairColumns.length) await db.execute("ALTER TABLE kalacar_products ADD COLUMN pair_offer JSON NULL AFTER bundle_ids");
+  const [pairSavingColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_orders LIKE 'pair_saving'");
+  if (!pairSavingColumns.length) await db.execute("ALTER TABLE kalacar_orders ADD COLUMN pair_saving INT UNSIGNED NOT NULL DEFAULT 0 AFTER discount");
   // Product web addresses follow the name (or the owner's own permalink); old addresses redirect to the new one.
   const [slugColumns] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM kalacar_products LIKE 'slug'");
   if (!slugColumns.length) await db.execute("ALTER TABLE kalacar_products ADD COLUMN slug VARCHAR(80) NULL AFTER id, ADD COLUMN slug_custom TINYINT(1) NOT NULL DEFAULT 0 AFTER slug, ADD UNIQUE KEY products_slug (slug)");
@@ -308,7 +314,7 @@ export async function fillMissingCustomerPhone(userId: string, phone: string) {
   await database().execute("UPDATE kalacar_users SET phone=? WHERE id=? AND phone=''", [phone, userId]);
 }
 
-type ProductRow = RowDataPacket & { slug?: string | null; slug_custom?: number; description?: string | null; bundle_ids?: unknown; id: string; name: string; deity: string; extra_categories: unknown; badge: string | null; tagline: string | null; specs: unknown; highlights: unknown; image: string; gallery: string | null; image_alt: string; placement: string; accordions: string | ProductAccordion[] | null; price: number; original_price: number; stock: number; updated_at: Date };
+type ProductRow = RowDataPacket & { slug?: string | null; slug_custom?: number; description?: string | null; bundle_ids?: unknown; pair_offer?: unknown; id: string; name: string; deity: string; extra_categories: unknown; badge: string | null; tagline: string | null; specs: unknown; highlights: unknown; image: string; gallery: string | null; image_alt: string; placement: string; accordions: string | ProductAccordion[] | null; price: number; original_price: number; stock: number; updated_at: Date };
 
 function parseAccordions(value: ProductRow["accordions"]): ProductAccordion[] {
   if (!value) return [];
@@ -344,12 +350,12 @@ function parseBundleIds(value: unknown) {
 
 export async function listProducts({ includeHidden = false } = {}) {
   await ensureCatalogue();
-  const [rows] = await database().query<ProductRow[]>("SELECT id,slug,slug_custom,name,deity,extra_categories,badge,tagline,image,gallery,image_alt,placement,description,bundle_ids,accordions,specs,highlights,price,original_price,stock,updated_at FROM kalacar_products ORDER BY updated_at DESC, id");
+  const [rows] = await database().query<ProductRow[]>("SELECT id,slug,slug_custom,name,deity,extra_categories,badge,tagline,image,gallery,image_alt,placement,description,bundle_ids,pair_offer,accordions,specs,highlights,price,original_price,stock,updated_at FROM kalacar_products ORDER BY updated_at DESC, id");
   const [variantRows] = await database().query<VariantRow[]>(`SELECT * FROM kalacar_product_variants ${includeHidden ? "" : "WHERE active=1"} ORDER BY sort, name`);
   return rows.map(row => {
     const gallery = parseGallery(row.gallery, [row.image]);
     const variants = variantRows.filter(variant => variant.product_id === row.id).map(toVariant);
-    return { id: row.id, slug: row.slug || row.id, slugCustom: Boolean(row.slug_custom), name: row.name, deity: row.deity, categories: productCategories(row.deity, row.extra_categories), badge: row.badge ?? "", tagline: row.tagline ?? "", specs: parseSpecs(row.specs), highlights: parseHighlights(row.highlights), image: row.image, gallery, imageAlt: row.image_alt, placement: row.placement, description: row.description ?? "", bundleIds: parseBundleIds(row.bundle_ids), accordions: parseAccordions(row.accordions), price: Number(row.price), originalPrice: Number(row.original_price), stock: Number(row.stock), variants, updatedAt: row.updated_at };
+    return { id: row.id, slug: row.slug || row.id, slugCustom: Boolean(row.slug_custom), name: row.name, deity: row.deity, categories: productCategories(row.deity, row.extra_categories), badge: row.badge ?? "", tagline: row.tagline ?? "", specs: parseSpecs(row.specs), highlights: parseHighlights(row.highlights), image: row.image, gallery, imageAlt: row.image_alt, placement: row.placement, description: row.description ?? "", bundleIds: parseBundleIds(row.bundle_ids), pairOffer: readPairOffer(row.pair_offer), accordions: parseAccordions(row.accordions), price: Number(row.price), originalPrice: Number(row.original_price), stock: Number(row.stock), variants, updatedAt: row.updated_at };
   }).filter(product => includeHidden || product.variants.length > 0);
 }
 
@@ -394,7 +400,7 @@ async function makingCosts(runner: Runner): Promise<Record<string, number>> {
 
 type CheckoutLine = { id: string; variantId?: string; quantity: number };
 type CheckoutCustomer = { name: string; email: string; phone: string; address: string; pincode: string };
-type OrderRow = RowDataPacket & { source?: string; ad_code?: string | null; tracking_courier: string | null; tracking_id: string | null; id: string; user_id: string | null; idempotency_key: string; razorpay_order_id: string | null; razorpay_payment_id: string | null; amount: number; status: string; fulfillment_status: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; tracking_note: string | null; cancel_reason: string | null; cancelled_at: Date | null; refund_amount: number | null; refund_reason: string | null; refund_reference: string | null; refunded_at: Date | null; stock_restored: number; customer_name: string; email: string; phone: string; address: string; pincode: string; created_at: Date };
+type OrderRow = RowDataPacket & { source?: string; ad_code?: string | null; tracking_courier: string | null; tracking_id: string | null; id: string; user_id: string | null; idempotency_key: string; razorpay_order_id: string | null; razorpay_payment_id: string | null; amount: number; status: string; fulfillment_status: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; pair_saving: number; tracking_note: string | null; cancel_reason: string | null; cancelled_at: Date | null; refund_amount: number | null; refund_reason: string | null; refund_reference: string | null; refunded_at: Date | null; stock_restored: number; customer_name: string; email: string; phone: string; address: string; pincode: string; created_at: Date };
 
 export type OrderStatusFilter = "all" | "pending_payment" | "processing" | "on_hold" | "dispatched" | "completed" | "cancelled" | "refunded";
 type OrderStatusCounts = Record<OrderStatusFilter, number>;
@@ -444,9 +450,9 @@ export async function reserveOrder(key: string, lines: CheckoutLine[], customer:
     // Lock in a fixed order (product, then colour) so concurrent checkouts can't deadlock.
     const requested = [...lines].sort((a, b) => a.id.localeCompare(b.id) || (a.variantId ?? "").localeCompare(b.variantId ?? ""));
     const items: Array<{ id: string; name: string; variantId: string; variantName: string; price: number; quantity: number }> = [];
-    let amount = 0;
+    let amount = 0, pairSaved = 0;
     for (const line of requested) {
-      const [rows] = await connection.execute<ProductRow[]>("SELECT id,name FROM kalacar_products WHERE id=? FOR UPDATE", [line.id]);
+      const [rows] = await connection.execute<ProductRow[]>("SELECT id,name,pair_offer FROM kalacar_products WHERE id=? FOR UPDATE", [line.id]);
       const product = rows[0];
       if (!product) throw new Error("INSUFFICIENT_STOCK");
       // Old carts without a colour use the product's first visible colour.
@@ -457,7 +463,9 @@ export async function reserveOrder(key: string, lines: CheckoutLine[], customer:
       if (!variant || Number(variant.stock) < line.quantity) throw new Error("INSUFFICIENT_STOCK");
       const [result] = await connection.execute<mysql.ResultSetHeader>("UPDATE kalacar_product_variants SET stock=stock-? WHERE id=? AND stock>=?", [line.quantity, variant.id, line.quantity]);
       if (result.affectedRows !== 1) throw new Error("INSUFFICIENT_STOCK");
-      amount += Number(variant.price) * line.quantity;
+      const offer = readPairOffer(product.pair_offer);
+      amount += lineTotal(Number(variant.price), line.quantity, offer);
+      pairSaved += lineSaving(Number(variant.price), line.quantity, offer);
       items.push({ id: line.id, name: product.name, variantId: variant.id, variantName: variant.name, price: Number(variant.price), quantity: line.quantity });
     }
     for (const productId of new Set(items.map(item => item.id))) await syncProductSummary(connection, productId);
@@ -470,7 +478,7 @@ export async function reserveOrder(key: string, lines: CheckoutLine[], customer:
     // Gift packaging price comes from dashboard settings at the moment of checkout and is part of the charged total.
     if (giftWrapPrice !== null) amount += giftWrapPrice;
     const id = randomUUID();
-    await connection.execute("INSERT INTO kalacar_orders (id,user_id,idempotency_key,amount,gift_wrap,gift_wrap_price,coupon_id,coupon_code,discount,status,customer_name,email,phone,address,pincode) VALUES (?,?,?,?,?,?,?,?,?,'payment_pending',?,?,?,?,?)", [id, userId, key, amount, giftWrapPrice !== null ? 1 : 0, giftWrapPrice ?? 0, coupon?.ok ? coupon.coupon.id : null, coupon?.ok ? coupon.coupon.code : null, discount, customer.name, customer.email, customer.phone, customer.address, customer.pincode]);
+    await connection.execute("INSERT INTO kalacar_orders (id,user_id,idempotency_key,amount,gift_wrap,gift_wrap_price,coupon_id,coupon_code,discount,pair_saving,status,customer_name,email,phone,address,pincode) VALUES (?,?,?,?,?,?,?,?,?,?,'payment_pending',?,?,?,?,?)", [id, userId, key, amount, giftWrapPrice !== null ? 1 : 0, giftWrapPrice ?? 0, coupon?.ok ? coupon.coupon.id : null, coupon?.ok ? coupon.coupon.code : null, discount, pairSaved, customer.name, customer.email, customer.phone, customer.address, customer.pincode]);
     const costs = await makingCosts(connection);
     for (const item of items) await connection.execute("INSERT INTO kalacar_order_items (order_id,product_id,product_name,variant_id,variant_name,unit_price,unit_cost,quantity) VALUES (?,?,?,?,?,?,?,?)", [id, item.id, item.name, item.variantId, item.variantName, item.price, costs[item.variantId] ?? null, item.quantity]);
     await connection.commit();
@@ -499,7 +507,8 @@ export async function quoteItemsSubtotal(lines: CheckoutLine[]) {
       line.variantId ? "SELECT * FROM kalacar_product_variants WHERE id=? AND product_id=? AND active=1" : "SELECT * FROM kalacar_product_variants WHERE product_id=? AND active=1 ORDER BY sort, name LIMIT 1",
       line.variantId ? [line.variantId, line.id] : [line.id]);
     if (!variants[0]) return null;
-    total += Number(variants[0].price) * line.quantity;
+    const [products] = await database().execute<ProductRow[]>("SELECT pair_offer FROM kalacar_products WHERE id=?", [line.id]);
+    total += lineTotal(Number(variants[0].price), line.quantity, readPairOffer(products[0]?.pair_offer));
   }
   return total;
 }
@@ -548,7 +557,7 @@ const statusLabels: Record<string, string> = { payment_pending: "Awaiting paymen
 const statusLabel = (status: string) => statusLabels[status] ?? status.replaceAll("_", " ");
 const lifecycle = (order: OrderRow) => ({
   giftWrap: Boolean(order.gift_wrap), giftWrapPrice: Number(order.gift_wrap_price ?? 0),
-  couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0), adCode: order.ad_code ?? "",
+  couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0), pairSaving: Number(order.pair_saving ?? 0), adCode: order.ad_code ?? "",
   rawStatus: order.status, trackingNote: order.tracking_note ?? "", trackingCourier: order.tracking_courier ?? "", trackingId: order.tracking_id ?? "", cancelReason: order.cancel_reason ?? "", cancelledAt: order.cancelled_at,
   refundAmount: order.refund_amount === null ? null : Number(order.refund_amount), refundReason: order.refund_reason ?? "",
   refundReference: order.refund_reference ?? "", refundedAt: order.refunded_at, stockRestored: Boolean(order.stock_restored),
@@ -723,7 +732,7 @@ export async function listGuestOrders(tokenHash: string) {
 function describeOrders(orders: OrderRow[]) {
   return Promise.all(orders.map(async (order) => {
     const [items] = await database().execute<(RowDataPacket & { product_id: string; product_name: string; variant_name: string | null; unit_price: number; quantity: number })[]>("SELECT product_id,product_name,variant_name,unit_price,quantity FROM kalacar_order_items WHERE order_id=?", [order.id]);
-    return { id: order.id, createdAt: order.created_at, amount: Number(order.amount), status: order.status, fulfillmentStatus: order.fulfillment_status, trackingCourier: order.tracking_courier ?? "", trackingId: order.tracking_id ?? "", giftWrap: Boolean(order.gift_wrap), giftWrapPrice: Number(order.gift_wrap_price ?? 0), couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0), trackingNote: order.tracking_note ?? "", refundAmount: order.refund_amount === null ? null : Number(order.refund_amount), cancelReason: order.cancel_reason ?? "", email: order.email, phone: order.phone, address: order.address, pincode: order.pincode, razorpayOrderId: order.razorpay_order_id, paymentId: order.razorpay_payment_id, items: items.map(item => ({ id: item.product_id, name: item.product_name, variant: item.variant_name ?? "", price: Number(item.unit_price), quantity: Number(item.quantity) })) };
+    return { id: order.id, createdAt: order.created_at, amount: Number(order.amount), status: order.status, fulfillmentStatus: order.fulfillment_status, trackingCourier: order.tracking_courier ?? "", trackingId: order.tracking_id ?? "", giftWrap: Boolean(order.gift_wrap), giftWrapPrice: Number(order.gift_wrap_price ?? 0), couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0), pairSaving: Number(order.pair_saving ?? 0), trackingNote: order.tracking_note ?? "", refundAmount: order.refund_amount === null ? null : Number(order.refund_amount), cancelReason: order.cancel_reason ?? "", email: order.email, phone: order.phone, address: order.address, pincode: order.pincode, razorpayOrderId: order.razorpay_order_id, paymentId: order.razorpay_payment_id, items: items.map(item => ({ id: item.product_id, name: item.product_name, variant: item.variant_name ?? "", price: Number(item.unit_price), quantity: Number(item.quantity) })) };
   }));
 }
 

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
 import { CloseMark, GiftIcon } from "@/components/icons";
+import { lineTotal } from "@/lib/pair-offer";
 import { productPath } from "@/lib/permalinks";
 
 export const money = (amount: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
@@ -34,10 +35,19 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <div className="bag-line-side">
         <button className="bag-remove" type="button" aria-label={`Remove ${item.name}`} onClick={() => remove(key)}><CloseMark size={14} /></button>
-        <strong>{money(colour.price * line.quantity)}</strong>
+        <strong>{lineTotal(colour.price, line.quantity, item.pairOffer) < colour.price * line.quantity && <del>{money(colour.price * line.quantity)}</del>}{money(lineTotal(colour.price, line.quantity, item.pairOffer))}</strong>
       </div>
     </article>)}
   </div>;
+}
+
+/** Subtotal at the usual prices, then what the "Buy 2" offer takes off. */
+export function SubtotalRows() {
+  const { subtotal, pairSaving } = useCart();
+  return <>
+    <div><span>Subtotal</span><span>{money(subtotal + pairSaving)}</span></div>
+    {pairSaving > 0 && <div className="pair-saving"><span>Buy 2 offer</span><span>−{money(pairSaving)}</span></div>}
+  </>;
 }
 
 export function GiftChoice() {

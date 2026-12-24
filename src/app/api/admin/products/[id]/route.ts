@@ -64,6 +64,7 @@ async function handlePATCH(request: Request, { params }: { params: Promise<{ id:
       await connection.execute("UPDATE kalacar_products SET name=?,deity=?,badge=?,tagline=?,placement=?,accordions=?,specs=?,highlights=?,image_alt=? WHERE id=?",
         [form.name, form.deity, form.badge || null, form.tagline || null, form.placement, JSON.stringify(form.accordions), JSON.stringify(form.specs), JSON.stringify(form.highlights), `${form.name} product photo`, id]);
       await connection.execute("UPDATE kalacar_products SET description=?,bundle_ids=?,extra_categories=? WHERE id=?", [form.description || null, JSON.stringify(form.bundleIds.filter(other => other !== id)), JSON.stringify(form.extraCategories), id]);
+      if (form.pairOffer) await connection.execute("UPDATE kalacar_products SET pair_offer=? WHERE id=?", [JSON.stringify(form.pairOffer), id]);
       const slug = await assignSlug(connection, id, form.name, form.permalink);
       const result = await saveColours(connection, id, form.colours, photos.urls, allowed);
       if (result.status !== "ok") {

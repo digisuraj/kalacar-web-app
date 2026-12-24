@@ -8,7 +8,7 @@ import { CheckMark, External } from "@/components/icons";
 import { useSiteContent } from "@/components/site-content-provider";
 import { SUPPORT_WHATSAPP, whatsappLink } from "@/data/support";
 
-export type DetailOrder = { id: string; status: string; createdAt: string; amount: number; phone?: string; address: string; pincode: string; paymentId?: string | null; giftWrap?: boolean; giftWrapPrice?: number; couponCode?: string; discount?: number; items: { name: string; variant?: string; price: number; quantity: number }[] };
+export type DetailOrder = { id: string; status: string; createdAt: string; amount: number; phone?: string; address: string; pincode: string; paymentId?: string | null; giftWrap?: boolean; giftWrapPrice?: number; couponCode?: string; discount?: number; pairSaving?: number; items: { name: string; variant?: string; price: number; quantity: number }[] };
 
 const STATUS_LABELS: Record<string, string> = { paid: "Paid", payment_pending: "Awaiting payment", payment_failed: "Payment failed", payment_setup_failed: "Payment failed", cancelled: "Cancelled", paid_after_cancel: "On hold", refunded: "Refunded" };
 export const orderStatusLabel = (status: string) => STATUS_LABELS[status] ?? status.replaceAll("_", " ");
@@ -76,7 +76,7 @@ export function OrderDetails({ orderId }: { orderId: string }) {
         <ul className="order-lines">
           {order.items.map((item, index) => <li key={`${item.name}-${index}`}><span>{item.name}{item.variant && item.variant !== "Standard" ? ` (${item.variant})` : ""} × {item.quantity}</span><span>{money(item.price * item.quantity)}</span></li>)}
           {order.giftWrap && <li><span>Gift packaging</span><span>{money(order.giftWrapPrice ?? 0)}</span></li>}
-          {order.couponCode && Boolean(order.discount) && <li><span>Coupon {order.couponCode}</span><span>−{money(order.discount ?? 0)}</span></li>}
+          {Boolean(order.pairSaving) && <li><span>Buy 2 offer</span><span>−{money(order.pairSaving ?? 0)}</span></li>}{order.couponCode && Boolean(order.discount) && <li><span>Coupon {order.couponCode}</span><span>−{money(order.discount ?? 0)}</span></li>}
         </ul>
         <p className="order-confirmed-total"><span>{paid ? "Total paid" : "Order total"}</span><strong>{money(order.amount)}</strong></p>
         {paid && order.paymentId && <p className="order-details-payment">Payment ID <b>{order.paymentId}</b></p>}

@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import { BagIcon } from "@/components/icons";
 import type { StoreColour, StoreItem } from "@/data/catalogue";
+import { lineSaving, lineTotal } from "@/lib/pair-offer";
 
 /** Pages that already show the bag, so the drawer stays shut there. */
 export const CHECKOUT_PATHS = ["/cart", "/checkout", "/order-confirmed", "/order-details"];
@@ -19,7 +20,10 @@ type CartContextValue = {
   lines: CartLine[];
   resolved: ResolvedLine[];
   count: number;
+  /** What the murtis cost, with any "Buy 2" saving already taken off. */
   subtotal: number;
+  /** How much the "Buy 2" offers take off. */
+  pairSaving: number;
   add: (id: string, variantId?: string, quantity?: number) => boolean;
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
@@ -163,7 +167,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const colour = product && colourOf(product, variantId);
     if (!product || !colour) return false;
     const adding = Math.min(quantity, colour.stock - inCart(lines, id, colour.id, products));
-    if (adding >= 1) trackShopEvent("add_to_cart", [{ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: adding }]);
+    if (adding >= 1) trackShopEvent("add_to_cart", [{ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: adding }], { value: lineTotal(colour.price, adding, product.pairOffer) });
     let added = false;
     setLines(current => {
       const have = inCart(current, id, colour.id, products);
@@ -213,14 +217,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return product && colour ? [{ key: lineKey(line), line, product, colour }] : [];
     });
     const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-    const subtotal = resolved.reduce((sum, item) => sum + item.colour.price * item.line.quantity, 0);
+    const subtotal = resolved.reduce((sum, item) => sum + lineTotal(item.colour.price, item.line.quantity, item.product.pairOffer), 0);
+    const pairSaving = resolved.reduce((sum, item) => sum + lineSaving(item.colour.price, item.line.quantity, item.product.pairOffer), 0);
     const canAdd = (id: string, variantId?: string) => {
       const product = products.find(item => item.id === id);
       const colour = product && colourOf(product, variantId);
       return Boolean(colour) && inCart(lines, id, colour!.id, products) < colour!.stock;
     };
     const clear = () => setLines([]);
-    return { lines, resolved, count, subtotal, add, setQuantity, remove, changeColour, canAdd, colourOf, products, seedProducts, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
+    return { lines, resolved, count, subtotal, pairSaving, add, setQuantity, remove, changeColour, canAdd, colourOf, products, seedProducts, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
   }, [lines, products, seedProducts, add, setQuantity, remove, changeColour, colourOf, inCart, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

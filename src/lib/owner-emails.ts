@@ -46,7 +46,7 @@ export function whatsappDigits(phone: string) {
   return digits.length >= 11 && digits.length <= 15 ? digits : "";
 }
 
-type OrderRow = RowDataPacket & { id: string; amount: number; status: string; customer_name: string; email: string; phone: string; address: string; pincode: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; cancel_reason: string | null; razorpay_payment_id: string | null; created_at: Date };
+type OrderRow = RowDataPacket & { id: string; amount: number; status: string; customer_name: string; email: string; phone: string; address: string; pincode: string; gift_wrap: number; gift_wrap_price: number; coupon_code: string | null; discount: number; pair_saving: number; cancel_reason: string | null; razorpay_payment_id: string | null; created_at: Date };
 type ItemRow = RowDataPacket & { product_name: string; variant_name: string | null; unit_price: number; quantity: number };
 
 /** Paid: when an order is first paid. Unpaid: when an order is cancelled by the customer or after an hour unpaid. Never throws. */
@@ -56,7 +56,7 @@ export async function emailOwnersAboutOrder(orderId: string, kind: OwnerOrderKin
     const settings = await getOwnerEmails();
     if (!settings.emails.length || !settings[kind]) return;
     const db = await addressDb();
-    const [orders] = await db.execute<OrderRow[]>("SELECT id,amount,status,customer_name,email,phone,address,pincode,gift_wrap,gift_wrap_price,coupon_code,discount,cancel_reason,razorpay_payment_id,created_at FROM kalacar_orders WHERE id=?", [orderId]);
+    const [orders] = await db.execute<OrderRow[]>("SELECT id,amount,status,customer_name,email,phone,address,pincode,gift_wrap,gift_wrap_price,coupon_code,discount,pair_saving,cancel_reason,razorpay_payment_id,created_at FROM kalacar_orders WHERE id=?", [orderId]);
     const order = orders[0];
     if (!order) return;
     const [items] = await db.execute<ItemRow[]>("SELECT product_name,variant_name,unit_price,quantity FROM kalacar_order_items WHERE order_id=? ORDER BY id", [orderId]);
@@ -67,7 +67,7 @@ export async function emailOwnersAboutOrder(orderId: string, kind: OwnerOrderKin
     const number = whatsappDigits(order.phone);
     const email = buildOwnerOrderEmail(kind, {
       orderId: order.id, name: order.customer_name, email: order.email, phone: order.phone, address: order.address, pincode: order.pincode, total: Number(order.amount), placedAt: order.created_at,
-      items: lines, giftWrapPrice: order.gift_wrap ? Number(order.gift_wrap_price) : null, couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0), viewLink: null,
+      items: lines, giftWrapPrice: order.gift_wrap ? Number(order.gift_wrap_price) : null, couponCode: order.coupon_code ?? "", discount: Number(order.discount ?? 0), pairSaving: Number(order.pair_saving ?? 0), viewLink: null,
     }, {
       status: order.status, reason: order.cancel_reason ?? "", paymentTried: Boolean(order.razorpay_payment_id),
       whatsapp: message, whatsappLink: number && message ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : "",

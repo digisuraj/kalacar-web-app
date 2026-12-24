@@ -10,7 +10,7 @@ import { updatesGoTo } from "@/lib/store-info";
 import { trackShopEvent } from "@/components/tracking-tags";
 import { rememberSeenOrder } from "@/lib/seen-orders";
 
-type ConfirmedOrder = { id: string; status?: string; createdAt: string; amount: number; email?: string; phone?: string; address: string; pincode: string; giftWrap?: boolean; giftWrapPrice?: number; couponCode?: string; discount?: number; items: { id?: string; name: string; variant?: string; price: number; quantity: number }[] };
+type ConfirmedOrder = { id: string; status?: string; createdAt: string; amount: number; email?: string; phone?: string; address: string; pincode: string; giftWrap?: boolean; giftWrapPrice?: number; couponCode?: string; discount?: number; pairSaving?: number; items: { id?: string; name: string; variant?: string; price: number; quantity: number }[] };
 
 const TRACKED_KEY = "kalacar.tracked-purchases.v1";
 
@@ -79,7 +79,7 @@ export function OrderConfirmation({ orderId, email }: { orderId: string; email?:
           <ul className="order-lines">
             {order.items.map((item, index) => <li key={`${item.name}-${index}`}><span>{item.name}{item.variant && item.variant !== "Standard" ? ` (${item.variant})` : ""} × {item.quantity}</span><span>{money(item.price * item.quantity)}</span></li>)}
             {order.giftWrap && <li><span>Gift packaging</span><span>{money(order.giftWrapPrice ?? 0)}</span></li>}
-            {order.couponCode && Boolean(order.discount) && <li><span>Coupon {order.couponCode}</span><span>−{money(order.discount ?? 0)}</span></li>}
+            {Boolean(order.pairSaving) && <li><span>Buy 2 offer</span><span>−{money(order.pairSaving ?? 0)}</span></li>}{order.couponCode && Boolean(order.discount) && <li><span>Coupon {order.couponCode}</span><span>−{money(order.discount ?? 0)}</span></li>}
           </ul>
           <p className="order-confirmed-total"><span>Total paid</span><strong>{money(order.amount)}</strong></p>
           <h2>Delivering to</h2>
