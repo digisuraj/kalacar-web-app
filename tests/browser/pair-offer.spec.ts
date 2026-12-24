@@ -71,3 +71,30 @@ for (const have of [1, 2, 3]) test(`Buy 2 makes it exactly two when ${have} alre
   await expect(page.locator(`${CHECKOUT} .bag-total`)).toContainText("₹1,799");
   await expect(page.locator(CHECKOUT)).not.toContainText("₹2,798");
 });
+
+test("checkout: price and quantity in one row, struck and real totals under them, help last, and the photo beside the totals", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await mockShop(page, { products: withOffer().map(p => ({ ...p, name: "Cute Krishna Holding Bansuri", originalPrice: 999, variants: p.variants.map(v => ({ ...v, originalPrice: 999 })) })) });
+  await page.goto("/products/krushna");
+  await page.locator(".pair-offer").click();
+  await expect(page).toHaveURL(/\/checkout/);
+  const line = page.locator(`${CHECKOUT} .bag-line`);
+  await line.getByRole("button", { name: "Increase quantity" }).click();
+  const total = line.locator(".bag-line-total strong"), old = line.locator(".bag-line-total del");
+  await expect(total).toHaveText("₹2,798");
+  await expect(old).toHaveText("₹2,997");
+  const box = async (locator: typeof line) => (await locator.boundingBox())!;
+  const quantity = await box(line.locator(".quantity-control")), oldBox = await box(old), totalBox = await box(total);
+  const price = await box(line.locator(".bag-line-price")), name = await box(line.locator("h3"));
+  // Side by side even at 320px, with the name on two lines.
+  expect(quantity.x).toBeGreaterThan(price.x + price.width);
+  expect(Math.abs(quantity.y + quantity.height / 2 - (price.y + price.height / 2))).toBeLessThan(4);
+  expect(name.height).toBeLessThan(48);
+  expect(totalBox.y).toBeGreaterThanOrEqual(quantity.y + quantity.height);
+  expect(oldBox.x + oldBox.width).toBeLessThan(totalBox.x);
+  const form = page.locator("form.bag-checkout");
+  await expect(form.locator(".bag-totals-photos img")).toHaveCount(1);
+  await expect(page.locator(`${CHECKOUT} .bag-help`)).toHaveCount(1);
+  expect((await box(form.locator(".bag-help"))).y).toBeGreaterThan((await box(form.locator(".checkout-policy-note"))).y);
+  await expectFits(page);
+});
