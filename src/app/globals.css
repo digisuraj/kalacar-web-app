@@ -1681,7 +1681,7 @@ body { overflow-x: clip; }
 .pair-offer { --pair: #3f6b3a; position: relative; display: flex; flex-direction: column; width: 100%; padding: 0 14px; border: 1px solid var(--pair); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 :root[data-theme="dark"] .pair-offer, :root[data-theme="dark"] .pair-saving { --pair: #a3cb97; }
 .pair-offer.has-tag { margin-top: 12px; }
-.pair-offer[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--pair); }
+.pair-offer:active { box-shadow: 0 0 0 2px var(--pair); }
 .pair-offer:focus-visible { outline: 2px solid var(--pair); outline-offset: 4px; }
 .pair-offer-tag { position: absolute; top: -13px; left: 14px; padding: 2px 11px; border-radius: 20px; background: var(--pair); color: var(--surface); font-size: 13px; font-weight: 600; line-height: 1.6; }
 .pair-offer-main { display: flex; align-items: center; gap: 12px; padding: 13px 0 11px; }
@@ -1696,8 +1696,6 @@ body { overflow-x: clip; }
 .pair-offer-price { display: grid; justify-items: end; line-height: 1.35; }
 .pair-offer-price b { font-size: 19px; font-weight: 600; }
 .pair-offer-price del { color: var(--muted); font-size: 14px; }
-.pair-offer-tick { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 2px solid var(--pair); border-radius: 50%; color: var(--surface); }
-.pair-offer[aria-pressed="true"] .pair-offer-tick { background: var(--pair); }
 .pair-offer-line { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; font-weight: 500; line-height: 1.4; }
 .pair-offer-line svg { flex: none; color: var(--pair); }
 .pair-saving { --pair: #3f6b3a; color: var(--pair); }

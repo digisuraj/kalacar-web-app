@@ -28,7 +28,7 @@ const savePercent = (price: number, regular: number) => regular > price ? Math.r
 
 /** `initialProduct` comes with the page, so the photo, price and Buy buttons are there at once. `initialColour` comes from ?colour= so a shared link (or "change" from the cart) opens that colour. */
 export default function ProductDetailClient({ slug, initialColour = "", initialProduct }: { slug: string; initialColour?: string; initialProduct?: StoreItem }) {
-  const { products, catalogueLoading, catalogueError, add, lines, openDrawer, canAdd } = useCart();
+  const { products, catalogueLoading, catalogueError, add, setExact, lines, openDrawer, canAdd } = useCart();
   const { productPage, reviews } = useSiteContent();
   const proof = useSocialProof(productPage.recentSales.show || productPage.soldThisWeek.show);
   const buyButtons = useRef<HTMLDivElement>(null);
@@ -62,9 +62,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
   const save = colour ? savePercent(colour.price, colour.originalPrice) : 0;
   // Two or more pieces chosen: the page shows their price together, with the "Buy 2" saving.
   const pairOff = colour ? lineSaving(colour.price, qty, item.pairOffer) : 0;
-  const showPair = Boolean(colour && item.pairOffer && canBuy >= 2 && pairSaving(colour.price, item.pairOffer));
-  // "Buy 2" fills the bag up to two: with one already there it adds one more, never a third.
-  const addQty = showPair && qty === 2 ? Math.max(0, 2 - inCart) : qty;
+  const showPair = Boolean(colour && item.pairOffer && colour.stock >= 2 && pairSaving(colour.price, item.pairOffer));
   const pricesDiffer = new Set(colours.map(c => c.price)).size > 1;
   const choose = (id: string) => {
     setChosenId(id); setImageIndex(0); setQuantity(1);
@@ -75,7 +73,9 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
     : !showCount ? { tone: "ok", text: "In stock" }
     : colour.stock - inCart <= productPage.lowStock.threshold ? { tone: "low", text: inCart > 0 ? `Only ${colour.stock - inCart} more available` : productPage.lowStock.text.replaceAll("{count}", String(colour.stock)) } : { tone: "ok", text: "In stock" };
   // Add and Buy now only work for pieces not already in the bag; what's in the bag is reachable from the note below.
-  const buyNow = () => { if (canBuy < 1) return; add(item.id, colour.id, addQty); router.push("/checkout"); };
+  const buyNow = () => { if (canBuy < 1) return; add(item.id, colour.id, qty); router.push("/checkout"); };
+  // "Buy 2" always means two: pieces of this colour already in the bag count towards them, so it never becomes three.
+  const buyPair = () => { setExact(item.id, colour.id, 2); router.push("/checkout"); };
 
   return <main className="product-page">
     {process.env.NODE_ENV === "development" && <p className="local-data-notice" role="note">Local development · Confirm this database product’s details, price, and stock before launch. Payments remain in test mode.</p>}
@@ -112,7 +112,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
         </fieldset>}
 
         <div className="buy-box">
-          {showPair && item.pairOffer && <PairOfferCard offer={item.pairOffer} price={colour.price} image={gallery[0]} chosen={qty >= 2} onToggle={() => setQuantity(qty >= 2 ? 1 : 2)} />}
+          {showPair && item.pairOffer && <PairOfferCard offer={item.pairOffer} price={colour.price} image={gallery[0]} onBuy={buyPair} />}
           <div className="quantity-row">
             <span className="quantity-label">Quantity</span>
             <div className="quantity-control" aria-label="Quantity">
@@ -126,7 +126,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
           {stockMessage.tone !== "ok" && <p className={`stock-message ${stockMessage.tone}`} role="status">{stockMessage.text}</p>}
           {stockMessage.tone !== "out" && <DeliveryLine page={productPage} compact />}
           <div className="buy-buttons" ref={buyButtons}>
-            <AddToBagButton id={item.id} variantId={colour?.id} quantity={addQty} className="detail-add-button" label="Add to bag" item={item} />
+            <AddToBagButton id={item.id} variantId={colour?.id} quantity={qty} className="detail-add-button" label="Add to bag" item={item} />
             <button type="button" className="buy-now-button" disabled={canBuy < 1} onClick={buyNow}><BuyNowLabel buyNow={productPage.buyNow} /></button>
           </div>
           <SecuredBy secured={productPage.securedBy} place="product" />
@@ -155,7 +155,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
     {productPage.googleReviews.show && <GoogleReviews />}
     <RecommendedProducts current={item} products={products} />
     <EndOfPageLink />
-    {colour && <StickyBuyBar item={item} price={lineTotal(colour.price, pairOff > 0 ? qty : 1, item.pairOffer)} watch={buyButtons} disabled={canBuy < 1} inBag={inCart > 0} onAdd={() => { if (canBuy >= 1 && canAdd(item.id, colour.id)) add(item.id, colour.id, addQty); openDrawer(); }} onBuy={buyNow} />}
+    {colour && <StickyBuyBar item={item} price={lineTotal(colour.price, pairOff > 0 ? qty : 1, item.pairOffer)} watch={buyButtons} disabled={canBuy < 1} inBag={inCart > 0} onAdd={() => { if (canBuy >= 1 && canAdd(item.id, colour.id)) add(item.id, colour.id, qty); openDrawer(); }} onBuy={buyNow} />}
     <RecentSaleNotice proof={proof} products={products} />
     <SiteFooter />
   </main>;
