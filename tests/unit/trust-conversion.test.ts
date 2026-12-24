@@ -40,10 +40,11 @@ describe("trust settings", () => {
   });
   it("keeps the cut-off hour in range, and falls back to the default words when a label is emptied", () => {
     expect(parseProductPage({ deliveryDates: { show: true, cutoffHour: 30 } }).deliveryDates.cutoffHour).toBe(14);
-    const page = parseProductPage({ buyNow: { label: "  ", icon: "rocket", showMarks: false, marks: "UPI" }, payButton: { label: "Pay now {total}", icon: "none" }, paymentBox: { note: "" } });
+    const page = parseProductPage({ buyNow: { label: "  ", icon: "rocket", showMarks: false, marks: "UPI" }, payButton: { label: "Pay now {total}", icon: "none" } });
     expect(page.buyNow).toEqual({ label: "Buy now", icon: "secure", showMarks: false, marks: "UPI" });
     expect(page.payButton).toEqual({ label: "Pay now {total}", icon: "none" });
-    expect(page.paymentBox.note).toBe("");
+    // The payment box is gone; a saved one is ignored.
+    expect(parseProductPage({ paymentBox: { show: true, title: "Old" } })).not.toHaveProperty("paymentBox");
     expect(page).not.toHaveProperty("freeGift");
     // Only pictures stored by the shop can be shown.
     expect(parseProductPage({ securedBy: { image: "https://evil.example/x.png" } }).securedBy.image).toBe("");

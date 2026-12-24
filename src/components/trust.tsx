@@ -48,16 +48,6 @@ export function BuyNowLabel({ buyNow }: { buyNow: ProductPageContent["buyNow"] }
   return <><span className="buy-now-label"><Icon name={buyNow.icon} size={15} />{buyNow.label}</span>{buyNow.showMarks && <PaymentMarks marks={buyNow.marks} />}</>;
 }
 
-/** Just above Pay: who handles the payment and that card and UPI details never reach the shop. */
-export function PaymentBox({ box }: { box: ProductPageContent["paymentBox"] }) {
-  if (!box.show) return null;
-  return <div className="payment-box">
-    <p className="payment-box-title"><Icon name={box.icon} size={15} />{box.title}</p>
-    <PaymentMarks marks={box.marks} />
-    {box.note && <p className="payment-box-note">{box.note}</p>}
-  </div>;
-}
-
 /** "🔒 Secured by Razorpay" with the owner's logo picture, in the shop's colours. */
 export function SecuredBy({ secured, place }: { secured: ProductPageContent["securedBy"]; place: "product" | "checkout" }) {
   if (!(place === "product" ? secured.showOnProduct : secured.showOnCheckout) || (!secured.text && !secured.image)) return null;

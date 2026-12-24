@@ -88,7 +88,6 @@ test("every new line uses the owner's words and icons, and each can be hidden", 
     buyNow: { label: "Order now", icon: "star", showMarks: false, marks: "" },
     payButton: { label: "Complete payment of {total}", icon: "none" },
     secureCheckout: { show: false, icon: "secure", label: "" },
-    paymentBox: { show: true, icon: "check", title: "Safe payments", marks: "UPI, RuPay", note: "" },
     bagTrust: { showLine: false, delivery: { show: true, label: "Shipping", value: "Free" }, taxNote: { show: false, text: "" }, youSave: { show: true, text: "" } },
     deliveryDates: { show: true, cutoffHour: 14, text: "Pahunchega {from} se {to} tak.", note: "" },
   });
@@ -101,8 +100,6 @@ test("every new line uses the owner's words and icons, and each can be hidden", 
   await expect(page.getByRole("button", { name: /^Complete payment of ₹999$/ })).toBeVisible();
   await expect(page.locator(".secure-checkout-title")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Checkout" })).toBeVisible();
-  await expect(page.locator(".payment-box")).toContainText("Safe payments");
-  await expect(page.locator(".payment-box .payment-marks span")).toHaveText(["UPI", "RuPay"]);
   await expect(page.locator(".bag-page-side .bag-totals .free-row")).toHaveText(["ShippingFree"]);
   await expect(page.locator(".tax-note")).toHaveCount(0);
 });
@@ -123,7 +120,7 @@ test("checkout: name and mobile come first, the checkout is saved once they're t
   await expect(page.locator(".bag-page > .eyebrow")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "How we protect your payment" })).toHaveCount(0);
   await expect(page.locator("form.bag-checkout .trust-mini li")).toHaveCount(4);
-  await expect(page.locator(".payment-box")).toContainText("Pay securely with Razorpay");
+  await expect(page.getByText("Pay securely with Razorpay")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Pay ₹999 securely$/ })).toBeVisible();
 });
 
@@ -243,8 +240,19 @@ test("Secured by: theme-coloured icon, the owner's words and uploaded logos, on 
   // The trust strip is always 2 per row, also on computers.
   const columns = await page.locator(".detail-copy .trust-strip").evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(2);
+  // At checkout it is right under Pay, on one line even on a small phone.
   await page.goto("/checkout");
-  await expect(page.locator("form.bag-checkout .secured-by")).toContainText("Secured by");
+  const paid = page.locator("form.bag-checkout .secured-by");
+  await expect(paid).toContainText("Secured by");
+  for (const width of [page.viewportSize()!.width, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const button = (await page.locator(".bag-pay").boundingBox())!, label = (await paid.locator(".secured-by-label").boundingBox())!, logos = (await paid.locator("img").boundingBox())!;
+    expect(label.y).toBeGreaterThanOrEqual(button.y + button.height);
+    expect(logos.x).toBeGreaterThan(label.x + label.width);
+    expect(logos.width).toBeGreaterThan(20);
+    expect(logos.x + logos.width).toBeLessThanOrEqual(button.x + button.width + 1);
+    expect(Math.abs(logos.y + logos.height / 2 - (label.y + label.height / 2))).toBeLessThan(3);
+  }
 });
 
 test("Secured by can be hidden on each page", async ({ page }) => {

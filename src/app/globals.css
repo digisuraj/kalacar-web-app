@@ -1627,11 +1627,6 @@ body { overflow-x: clip; }
 :root[data-theme="dark"] .you-save { background: #1f3320; color: #b9dfb3; }
 :root[data-theme="dark"] .trust-mini-tick, :root[data-theme="dark"] .bag-totals .free-row span:last-child, :root[data-theme="dark"] .secure-checkout-title, :root[data-theme="dark"] .delivery-line .free-delivery { color: #9fd296; }
 .delivery-dates { white-space: nowrap; }
-.payment-box { display: grid; gap: 8px; margin: 12px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
-.payment-box-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; }
-.payment-box .payment-marks { justify-content: flex-start; }
-.payment-box .payment-marks span { font-size: 11px; padding: 2px 7px; }
-.payment-box-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .bag-pay { gap: 7px; }
 .whatsapp-float { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 45; display: flex; align-items: flex-end; gap: 10px; }
 .whatsapp-float.raised { bottom: calc(86px + env(safe-area-inset-bottom)); }
@@ -1676,6 +1671,10 @@ body { overflow-x: clip; }
 .secured-by-label { display: inline-flex; align-items: center; gap: 7px; }
 .secured-by-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--surface); }
 .secured-by img { display: block; width: auto; height: 26px; max-width: 220px; object-fit: contain; }
+/* Checkout's column is a little narrower than the product page's, so the line stays in one row by letting the logos give way first. */
+.bag-checkout .secured-by { flex-wrap: nowrap; gap: 6px; margin: 4px 0 0; }
+.bag-checkout .secured-by-label { flex: none; max-width: 78%; }
+.bag-checkout .secured-by img { flex: 0 1 auto; min-width: 0; }
 
 /* "Buy 2" card above the quantity on the product page, in the same green as the free delivery line. */
 .pair-offer { --pair: #3f6b3a; position: relative; display: flex; flex-direction: column; width: 100%; padding: 0 14px; border: 1px solid var(--pair); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
