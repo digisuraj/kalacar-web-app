@@ -4,11 +4,13 @@ import { readVerifiedImage } from "@/lib/image-signature";
 import { parseProductAccordions } from "@/lib/product-accordions";
 import { parseColours } from "@/lib/colours";
 import { slugify } from "@/lib/permalinks";
+import { parsePairOffer } from "@/lib/pair-offer";
+import type { PairOffer } from "@/lib/pair-offer";
 import type { ColourInput } from "@/lib/colours";
 import type { ProductAccordion } from "@/data/catalogue";
 
 /** Shared parsing for the dashboard's create/edit product form (product details + colours + photos). */
-export type ProductForm = { name: string; permalink: string; deity: string; extraCategories: string[]; badge: string; tagline: string; placement: string; description: string; bundleIds: string[]; accordions: ProductAccordion[]; specs: Array<{ label: string; value: string }>; highlights: string[]; colours: ColourInput[]; files: File[] };
+export type ProductForm = { name: string; permalink: string; deity: string; extraCategories: string[]; badge: string; tagline: string; placement: string; description: string; bundleIds: string[]; /** Null when the form didn't send it: the saved offer stays as it is. */ pairOffer: PairOffer | null; accordions: ProductAccordion[]; specs: Array<{ label: string; value: string }>; highlights: string[]; colours: ColourInput[]; files: File[] };
 
 /** Specification cards: up to 8 label/value pairs (owner-entered facts only). */
 function parseSpecs(raw: FormDataEntryValue | null): { error: string } | { value: Array<{ label: string; value: string }> } {
@@ -71,7 +73,14 @@ export function parseProductForm(form: FormData): { error: string } | { value: P
   if (files.some(file => file.size > 5 * 1024 * 1024)) return { error: "Each photo can be up to 5 MB." };
   const colours = parseColours(form.get("colours"), files.length);
   if ("error" in colours) return { error: colours.error };
-  return { value: { name, permalink, deity, extraCategories, badge, tagline, placement, description, bundleIds, accordions, specs: specs.value, highlights: highlights.value, colours: colours.value, files } };
+  let pairOffer: PairOffer | null = null;
+  if (form.has("pairOffer")) {
+    const visible = colours.value.filter(colour => colour.active);
+    const offer = parsePairOffer(String(form.get("pairOffer")), (visible.length ? visible : colours.value).map(colour => colour.price));
+    if ("error" in offer) return { error: offer.error };
+    pairOffer = offer.value;
+  }
+  return { value: { name, permalink, deity, extraCategories, badge, tagline, placement, description, bundleIds, pairOffer, accordions, specs: specs.value, highlights: highlights.value, colours: colours.value, files } };
 }
 
 const PHOTO_TYPES: Record<string, string> = { ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif" };

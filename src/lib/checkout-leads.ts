@@ -1,5 +1,6 @@
 import type { RowDataPacket } from "mysql2/promise";
 import { addressDb } from "@/lib/catalogue-db";
+import { lineTotal } from "@/lib/pair-offer";
 import { listShopProducts } from "@/lib/shop-products";
 import { getProductPage } from "@/lib/site-content";
 import { DEFAULT_PRODUCT_PAGE, LEAVE_REASON_KEYS, type LeaveReasonKey } from "@/data/site-content";
@@ -38,14 +39,14 @@ export async function saveLead(lead: LeadInput) {
   const lines = lead.items.flatMap(item => {
     const product = products.find(p => p.id === item.id);
     const colour = product?.variants.find(v => v.id === item.variantId) ?? product?.variants[0];
-    return product && colour ? [{ name: product.name, colour: colour.name, quantity: item.quantity, price: colour.price }] : [];
+    return product && colour ? [{ name: product.name, colour: colour.name, quantity: item.quantity, price: colour.price, total: lineTotal(colour.price, item.quantity, product.pairOffer) }] : [];
   });
   if (!lines.length) return;
-  const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const total = lines.reduce((sum, line) => sum + line.total, 0);
   const db = await addressDb();
   await db.execute(`INSERT INTO kalacar_checkout_leads (id,name,phone,email,pincode,items,total) VALUES (?,?,?,?,?,?,?)
     ON DUPLICATE KEY UPDATE name=VALUES(name), phone=VALUES(phone), email=VALUES(email), pincode=VALUES(pincode), items=VALUES(items), total=VALUES(total)`,
-  [lead.id, lead.name, lead.phone, lead.email, lead.pincode, JSON.stringify(lines), total]);
+  [lead.id, lead.name, lead.phone, lead.email, lead.pincode, JSON.stringify(lines.map(({ name, colour, quantity, price }) => ({ name, colour, quantity, price }))), total]);
 }
 
 export function parseFeedback(body: unknown): { error: string } | { value: { leadId: string | null; reasons: LeaveReason[]; other: string; source: string } } {

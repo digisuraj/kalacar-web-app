@@ -6,7 +6,7 @@ import { SUPPORT_WHATSAPP, whatsappLink } from "@/data/support";
 export type OrderEmailData = {
   orderId: string; name: string; email: string; phone: string; address: string; pincode: string; total: number; placedAt: Date;
   items: { name: string; variant: string; price: number; quantity: number }[];
-  giftWrapPrice: number | null; couponCode: string; discount: number; viewLink: string | null;
+  giftWrapPrice: number | null; couponCode: string; discount: number; /** What the "Buy 2" offer took off. */ pairSaving?: number; viewLink: string | null;
   /** The owner's delivery time; the default is used when it's missing. */
   deliveryEstimate?: string;
 };
@@ -47,6 +47,7 @@ export function buildOrderEmail(order: OrderEmailData) {
   const lines = [
     ...order.items.map(item => ({ label: `${item.name}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity}`, amount: money(item.price * item.quantity) })),
     ...(order.giftWrapPrice !== null ? [{ label: "Gift packaging", amount: money(order.giftWrapPrice) }] : []),
+    ...(order.pairSaving ? [{ label: "Buy 2 offer", amount: `−${money(order.pairSaving)}` }] : []),
     ...(order.couponCode && order.discount ? [{ label: `Coupon ${order.couponCode}`, amount: `−${money(order.discount)}` }] : []),
   ];
   const subject = `Order ${number} confirmed – Kalacar`;
@@ -91,6 +92,7 @@ export function buildOwnerOrderEmail(kind: OwnerOrderKind, order: OrderEmailData
   const lines = [
     ...order.items.map(item => ({ label: `${item.name}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity}`, amount: money(item.price * item.quantity) })),
     ...(order.giftWrapPrice !== null ? [{ label: "Gift packaging", amount: money(order.giftWrapPrice) }] : []),
+    ...(order.pairSaving ? [{ label: "Buy 2 offer", amount: `−${money(order.pairSaving)}` }] : []),
     ...(order.couponCode && order.discount ? [{ label: `Coupon ${order.couponCode}`, amount: `−${money(order.discount)}` }] : []),
   ];
   const afterCancel = extra.status === "paid_after_cancel";

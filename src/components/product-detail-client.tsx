@@ -16,6 +16,8 @@ import { DeliveryLine, ProductHighlights, SpecCards } from "@/components/product
 import { RecommendedProducts } from "@/components/recommended-products";
 import { ArrowLeft, UserCircle } from "@/components/icons";
 import { BundleBox, CommonFaqs, EndOfPageLink, HowItsMade, LiveViewers, OfferBox, RecentSaleNotice, SoldThisWeek, StickyBuyBar, WhatsappHelp, useSocialProof } from "@/components/product-extras";
+import { PairOfferCard } from "@/components/pair-offer-card";
+import { lineSaving, lineTotal, pairSaving } from "@/lib/pair-offer";
 import { ProductReviews, RatingLine } from "@/components/reviews";
 import { GoogleReviews } from "@/components/google-reviews";
 import { useSiteContent } from "@/components/site-content-provider";
@@ -58,6 +60,9 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
   const canBuy = Math.max(0, Math.min(10, (colour?.stock ?? 0) - inCart));
   const qty = Math.max(1, Math.min(quantity, canBuy || 1));
   const save = colour ? savePercent(colour.price, colour.originalPrice) : 0;
+  // Two or more pieces chosen: the page shows their price together, with the "Buy 2" saving.
+  const pairOff = colour ? lineSaving(colour.price, qty, item.pairOffer) : 0;
+  const showPair = Boolean(colour && item.pairOffer && canBuy >= 2 && pairSaving(colour.price, item.pairOffer));
   const pricesDiffer = new Set(colours.map(c => c.price)).size > 1;
   const choose = (id: string) => {
     setChosenId(id); setImageIndex(0); setQuantity(1);
@@ -89,7 +94,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
         <div className="detail-proof-row"><RatingLine reviews={itemReviews} href={productPage.googleReviews.show ? "#google-reviews" : listedReviews.length > 0 ? "#customer-reviews" : undefined} /><SoldThisWeek count={proof.soldThisWeek[item.id] ?? 0} /></div>
         {item.tagline && <p className="detail-tagline">{item.tagline}</p>}
         {item.placement && <p className="detail-placement">{item.placement}</p>}
-        <p className="detail-price">{money(colour?.price ?? item.price)}{save > 0 && <><del>{money(colour.originalPrice)}</del><span className="save-chip">Save {save}%</span></>}</p>
+        <p className="detail-price" aria-live="polite">{pairOff > 0 ? <>{money(lineTotal(colour.price, qty, item.pairOffer))}<del>{money(colour.price * qty)}</del><span className="save-chip pair-saving">Save {money(pairOff)}</span></> : money(colour?.price ?? item.price)}{pairOff === 0 && save > 0 && <><del>{money(colour.originalPrice)}</del><span className="save-chip">Save {save}%</span></>}</p>
         <p className="detail-tax-note">Prices include all taxes.</p>
         <LiveViewers productId={item.id} />
 
@@ -105,6 +110,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
         </fieldset>}
 
         <div className="buy-box">
+          {showPair && item.pairOffer && <PairOfferCard offer={item.pairOffer} price={colour.price} image={gallery[0]} chosen={qty >= 2} onToggle={() => setQuantity(qty >= 2 ? 1 : 2)} />}
           <div className="quantity-row">
             <span className="quantity-label">Quantity</span>
             <div className="quantity-control" aria-label="Quantity">
@@ -147,7 +153,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
     {productPage.googleReviews.show && <GoogleReviews />}
     <RecommendedProducts current={item} products={products} />
     <EndOfPageLink />
-    {colour && <StickyBuyBar item={item} price={colour.price} watch={buyButtons} disabled={canBuy < 1} inBag={inCart > 0} onAdd={() => { if (canBuy >= 1 && canAdd(item.id, colour.id)) add(item.id, colour.id, qty); openDrawer(); }} onBuy={buyNow} />}
+    {colour && <StickyBuyBar item={item} price={lineTotal(colour.price, pairOff > 0 ? qty : 1, item.pairOffer)} watch={buyButtons} disabled={canBuy < 1} inBag={inCart > 0} onAdd={() => { if (canBuy >= 1 && canAdd(item.id, colour.id)) add(item.id, colour.id, qty); openDrawer(); }} onBuy={buyNow} />}
     <RecentSaleNotice proof={proof} products={products} />
     <SiteFooter />
   </main>;
