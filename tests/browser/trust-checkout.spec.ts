@@ -121,6 +121,9 @@ test("checkout: name and mobile come first, the checkout is saved once they're t
   await expect(page.getByRole("button", { name: "How we protect your payment" })).toHaveCount(0);
   await expect(page.locator("form.bag-checkout .trust-mini li")).toHaveCount(4);
   await expect(page.getByText("Pay securely with Razorpay")).toHaveCount(0);
+  // Delivery is a "Free" row in the totals here; the dates box is on the product and bag pages.
+  await expect(form.locator(".delivery-line")).toHaveCount(0);
+  await expect(form.locator(".free-row")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Pay ₹999 securely$/ })).toBeVisible();
 });
 

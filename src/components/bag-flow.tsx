@@ -434,7 +434,6 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
             </div>}
             <CouponBox items={items} giftWrap={Boolean(giftOffer && wantGift)} applied={coupon} disabled={busy} onChange={(next, message) => { setCoupon(next); setCouponNote(message ?? ""); }} />
             {couponNote && <p className="coupon-error" role="status">{couponNote}</p>}
-            <DeliveryLine page={productPage} />
           </>}
           {totals}
           {error && <p className="demo-checkout-message bag-error" role="alert">{error}</p>}
