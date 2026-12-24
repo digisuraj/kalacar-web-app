@@ -108,7 +108,7 @@ Open pages once in the browser before running Playwright (the first dev compile 
   and `reserveOrder` all use `lineTotal`; the order keeps the full unit price and `pair_saving`. Tapping the card sets the bag to exactly two of that colour and opens checkout. Price, words, icon and switch are in the product form.
 - Trust and checkout: trust strip (up to 4 items, reorderable), delivery dates by pincode above
   Add to bag, "Secured by" logos line, secure checkout title, saved/left checkouts, "Before you go"
-  leaving survey with WhatsApp first (only on Back, at most once in 24 hours), floating WhatsApp button. All editable with switches.
+  leaving survey with WhatsApp first (only on Back, at most once in 24 hours), floating WhatsApp button (on a product page only after the highlights are scrolled past). All editable with switches.
 - Orders: Razorpay payment + webhook; only paid orders show in Orders, unpaid ones go to Checkouts;
   order sheet (called "Order reports" in the dashboard, with ad cost per month and net profit); WhatsApp orders entered by the owner; delete test orders; print label; Delhivery
   courier link; owner emails (new order, left checkout, test email); push alerts.
