@@ -18,24 +18,30 @@ export function BagLines({ onNavigate }: { onNavigate?: () => void }) {
         <Image src={colour.gallery[0] ?? item.image} alt={`${item.name}${item.variants.length > 1 ? ` in ${colour.name}` : ""}`} fill sizes="88px" />
       </Link>
       <div className="bag-line-info">
-        <h3><Link href={`${productPath(item)}?colour=${colour.id}`} onClick={onNavigate}>{item.name}</Link></h3>
+        <div className="bag-line-head">
+          <h3><Link href={`${productPath(item)}?colour=${colour.id}`} onClick={onNavigate}>{item.name}</Link></h3>
+          <button className="bag-remove" type="button" aria-label={`Remove ${item.name}`} onClick={() => remove(key)}><CloseMark size={14} /></button>
+        </div>
         {item.variants.length > 1 && <label className="cart-colour"><span className="colour-dot" style={{ background: colour.swatch }} aria-hidden="true" /><span className="sr-only">Colour</span>
           <select aria-label={`Colour for ${item.name}`} value={colour.id} onChange={e => changeColour(key, e.target.value)}>
             {item.variants.map(option => <option key={option.id} value={option.id} disabled={option.stock < 1 && option.id !== colour.id}>{option.name}{option.stock < 1 ? " — sold out" : option.price !== colour.price ? ` — ${money(option.price)}` : ""}</option>)}
           </select></label>}
-        <p className="bag-line-price">{money(colour.price)}{colour.originalPrice > colour.price && <del>{money(colour.originalPrice)}</del>}</p>
         {colour.stock < line.quantity
           ? <p className="cart-stock-warning" role="alert">Only {colour.stock} left in {colour.name}. Lower the quantity to check out.</p>
           : !canAdd(item.id, colour.id) && <p className="bag-limit-note">That&apos;s all we have in stock.</p>}
-        <div className="quantity-control" role="group" aria-label={`Quantity for ${item.name}`}>
-          <button type="button" onClick={() => setQuantity(key, line.quantity - 1)} aria-label="Decrease quantity">−</button>
-          <span>{line.quantity}</span>
-          <button type="button" disabled={!canAdd(item.id, colour.id)} onClick={() => setQuantity(key, line.quantity + 1)} aria-label="Increase quantity">+</button>
+        {/* Two rows of two: one piece's price and the quantity, then the usual total struck out and what is charged. */}
+        <div className="bag-line-row">
+          <p className="bag-line-price">{money(colour.price)}{colour.originalPrice > colour.price && <del>{money(colour.originalPrice)}</del>}</p>
+          <div className="quantity-control" role="group" aria-label={`Quantity for ${item.name}`}>
+            <button type="button" onClick={() => setQuantity(key, line.quantity - 1)} aria-label="Decrease quantity">−</button>
+            <span>{line.quantity}</span>
+            <button type="button" disabled={!canAdd(item.id, colour.id)} onClick={() => setQuantity(key, line.quantity + 1)} aria-label="Increase quantity">+</button>
+          </div>
         </div>
-      </div>
-      <div className="bag-line-side">
-        <button className="bag-remove" type="button" aria-label={`Remove ${item.name}`} onClick={() => remove(key)}><CloseMark size={14} /></button>
-        <strong>{lineTotal(colour.price, line.quantity, item.pairOffer) < colour.price * line.quantity && <del>{money(colour.price * line.quantity)}</del>}{money(lineTotal(colour.price, line.quantity, item.pairOffer))}</strong>
+        <div className="bag-line-row bag-line-total">
+          {lineTotal(colour.price, line.quantity, item.pairOffer) < colour.price * line.quantity && <del>{money(colour.price * line.quantity)}</del>}
+          <strong>{money(lineTotal(colour.price, line.quantity, item.pairOffer))}</strong>
+        </div>
       </div>
     </article>)}
   </div>;
@@ -48,6 +54,14 @@ export function SubtotalRows() {
     <div><span>Subtotal</span><span>{money(subtotal + pairSaving)}</span></div>
     {pairSaving > 0 && <div className="pair-saving"><span>Buy 2 offer</span><span>−{money(pairSaving)}</span></div>}
   </>;
+}
+
+/** Small photos of what is being paid for, beside the totals at checkout: one large, or up to four small. */
+export function TotalsPhotos() {
+  const { resolved } = useCart();
+  const shown = resolved.slice(0, 4);
+  if (!shown.length) return null;
+  return <span className={`bag-totals-photos${shown.length > 1 ? " several" : ""}`} aria-hidden="true">{shown.map(({ key, product, colour }) => <span key={key}><Image src={colour.gallery[0] ?? product.image} alt="" fill sizes="68px" /></span>)}</span>;
 }
 
 export function GiftChoice() {

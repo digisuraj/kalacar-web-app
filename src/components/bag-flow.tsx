@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { CouponBox, type AppliedCoupon } from "@/components/coupon-box";
-import { BagLines, GiftChoice, money, SubtotalRows } from "@/components/bag-lines";
+import { BagLines, GiftChoice, money, SubtotalRows, TotalsPhotos } from "@/components/bag-lines";
 import { useCart } from "@/components/cart-provider";
 import { useSiteContent } from "@/components/site-content-provider";
 import type { RazorpayPaymentSuccess } from "@/types/razorpay";
@@ -351,11 +351,14 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
   const items = resolved.map(({ product, colour, line }) => ({ id: product.id, variantId: colour.id, quantity: line.quantity }));
   const stockProblem = products.some(({ colour, quantity }) => colour.stock < quantity);
   const signIn = () => router.push("/account?next=%2Fcheckout");
-  const totals = <div className="bag-totals">
+  const rows = <>
     <SubtotalRows />
     {discount > 0 && <div className="cart-discount"><span>Coupon {coupon?.code}</span><span>−{money(discount)}</span></div>}
     {giftTotal > 0 && <div><span>{giftOffer?.title}{count > 1 && ` × ${count}`}</span><span>{money(giftTotal)}</span></div>}
     <FreeRows page={productPage} />
+  </>;
+  const totals = <div className="bag-totals">
+    {step === "checkout" ? <div className="bag-totals-top"><TotalsPhotos /><div className="bag-totals-rows">{rows}</div></div> : rows}
     <div className="bag-total"><span>Total</span><strong>{money(total)}</strong></div>
     <TaxNote page={productPage} />
     {discount > 0 && <YouSave page={productPage} amount={money(discount)} />}
@@ -391,7 +394,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
       {lines.length > 0 && <button type="button" className="remove-button" onClick={clear}>Clear saved bag</button>}
       <Link className="checkout-demo-button" href="/#catalogue">Browse murtis</Link>
     </div> : <div className="bag-page-grid">
-      <section className="bag-page-items" aria-label="Items in your bag"><BagLines />{help}</section>
+      <section className="bag-page-items" aria-label="Items in your bag"><BagLines />{step === "cart" && help}</section>
       {step === "cart" ? <aside className="bag-page-side">
         <h2>Order summary</h2>
         <div className="checkout-form bag-checkout">
@@ -443,6 +446,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
             <button className="checkout-demo-button bag-pay" type="submit" disabled={busy || stockProblem}>{busy ? "Starting secure checkout…" : <PayLabel pay={productPage.payButton} total={money(total)} />}</button>
             <SecuredBy secured={productPage.securedBy} place="checkout" />
             <p className="checkout-policy-note">By paying, you agree to our <Link href="/terms">Terms</Link>. See <Link href="/shipping">Shipping</Link>, <Link href="/returns">Returns and refunds</Link> and <Link href="/privacy">Privacy</Link>.</p>
+            {help}
           </>}
         </form>
       </aside>}
