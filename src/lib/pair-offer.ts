@@ -12,7 +12,7 @@ export type PairOffer = {
   /** The line at the bottom of the card, and the icon before it. */
   line: string; icon: TrustIcon;
 };
-export const DEFAULT_PAIR_OFFER: PairOffer = { show: false, price: 0, title: "Buy 2", note: "One + One", tag: "Save {amount}", line: "Buy one for yourself and one for a friend", icon: "gift" };
+export const DEFAULT_PAIR_OFFER: PairOffer = { show: false, price: 0, title: "Buy 2", note: "One + One", tag: "Save {amount}", line: "One for you, one for your loved one", icon: "gift" };
 export const PAIR_TEXT_MAX = { title: 24, note: 30, tag: 24, line: 60 } as const;
 
 const MAX_PRICE = 1_000_000;

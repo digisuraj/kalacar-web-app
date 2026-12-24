@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PRODUCTS, expectFits, mockShop, watchErrors } from "./mock-shop";
 
-const offer = { show: true, price: 1799, title: "Buy 2", note: "One + One", tag: "Save {amount}", line: "Buy one for yourself and one for a friend", icon: "gift" };
+const offer = { show: true, price: 1799, title: "Buy 2", note: "One + One", tag: "Save {amount}", line: "One for you, one for your loved one", icon: "gift" };
 const withOffer = (change: object = {}) => PRODUCTS.map(product => product.id === "krushna" ? { ...product, pairOffer: { ...offer, ...change } } : product);
 
 for (const [name, width] of [["phone", 390], ["small phone", 340], ["desktop", 1280]] as const) test(`Buy 2 sets the quantity and price, and the bag charges it (${name})`, async ({ page }) => {
@@ -11,7 +11,7 @@ for (const [name, width] of [["phone", 390], ["small phone", 340], ["desktop", 1
   await page.goto("/products/krushna");
   const card = page.getByRole("button", { name: /Buy 2/ });
   await expect(card).toContainText("Save ₹199");
-  await expect(card).toContainText("Buy one for yourself and one for a friend");
+  await expect(card).toContainText("One for you, one for your loved one");
   await expect(card).toHaveAttribute("aria-pressed", "false");
   // One full-width card, not two side by side.
   const box = await page.locator(".buy-box").boundingBox(), cardBox = await card.boundingBox();
@@ -52,4 +52,26 @@ test("no card when the offer is off, not cheaper, or fewer than two are in stock
     await expect(page.locator(".detail-add-button")).toBeVisible();
     await expect(page.locator(".pair-offer")).toHaveCount(0);
   }
+});
+
+test("Buy 2 fills the bag up to two, never a third", async ({ page }) => {
+  // The "Before you go" panel has its own tests.
+  await page.addInitScript(() => localStorage.setItem("kalacar.leave-survey-shown-at", String(Date.now())));
+  await mockShop(page, { products: withOffer() });
+  await page.goto("/products/krushna");
+  const count = page.locator(".in-cart-note"), add = page.locator(".detail-add-button"), close = page.locator(".bag-close");
+  await add.click(); await close.click();
+  await expect(count).toHaveText("1 in your bag");
+  await page.locator(".pair-offer").click();
+  await expect(page.locator(".pair-offer")).toHaveAttribute("aria-pressed", "true");
+  for (let i = 0; i < 2; i++) {
+    await add.click();
+    await expect(page.locator(".bag-drawer .bag-total")).toContainText("₹1,799");
+    await close.click();
+    await expect(count).toHaveText("2 in your bag");
+  }
+  await page.locator(".buy-now-button").click();
+  await expect(page).toHaveURL(/\/checkout/);
+  await expect(page.locator("main.cart-page")).toContainText("₹1,799");
+  await expect(page.locator("main.cart-page")).not.toContainText("₹2,798");
 });
