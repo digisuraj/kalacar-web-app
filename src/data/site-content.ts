@@ -59,9 +59,7 @@ export type ProductPageContent = {
   bagTrust: { showLine: boolean; delivery: { show: boolean; label: string; value: string }; taxNote: { show: boolean; text: string }; youSave: { show: boolean; text: string } };
   /** The checkout page's title, large and green with its icon. Off: the plain "Checkout" title. */
   secureCheckout: { show: boolean; icon: TrustIcon; label: string };
-  /** The box just above Pay: who handles payment, the ways to pay, and a short note. */
-  paymentBox: { show: boolean; icon: TrustIcon; title: string; marks: string; note: string };
-  /** "🔒 Secured by Razorpay [logos]" under the Buy buttons and above Pay. `image` is the owner's uploaded logo picture. */
+  /** "🔒 Secured by Razorpay [logos]" under the Buy buttons and under Pay. `image` is the owner's uploaded logo picture. */
   securedBy: { showOnProduct: boolean; showOnCheckout: boolean; icon: TrustIcon; text: string; image: string; imageAlt: string };
   /** The Pay button. {total} becomes the amount. */
   payButton: { label: string; icon: TrustIcon };
@@ -126,7 +124,6 @@ export const DEFAULT_PRODUCT_PAGE: ProductPageContent = {
   buyNow: { label: "Buy now", icon: "secure", showMarks: true, marks: "UPI, GPay, PhonePe, Paytm" },
   bagTrust: { showLine: true, delivery: { show: true, label: "Delivery", value: "FREE" }, taxNote: { show: true, text: "Inclusive of all taxes" }, youSave: { show: true, text: "You save {amount} on this order" } },
   secureCheckout: { show: true, icon: "secure", label: "Secure checkout" },
-  paymentBox: { show: true, icon: "secure", title: "Pay securely with Razorpay", marks: "UPI, GPay, PhonePe, Paytm, Visa, Mastercard, RuPay", note: "You choose UPI, card or net banking in the next step. All payments are encrypted, and we never see or store your card or UPI details." },
   securedBy: { showOnProduct: true, showOnCheckout: true, icon: "secure", text: "Secured by Razorpay", image: "", imageAlt: "UPI, GPay, PhonePe and cards" },
   payButton: { label: "Pay {total} securely", icon: "secure" },
   whatsappFloat: { show: true, label: "Questions? Chat with us", message: "Hi Kalacar, I have a question.", productMessage: "Hi Kalacar, I have a question about {product}." },

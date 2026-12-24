@@ -98,9 +98,9 @@ const datesText = (value: unknown) => {
   return saved === "Order today, get it between {from} – {to}." ? DEFAULT_PRODUCT_PAGE.deliveryDates.text : saved;
 };
 
-function parseTrustSettings(input: Record<string, unknown>): Pick<ProductPageContent, "deliveryDates" | "buyNow" | "bagTrust" | "secureCheckout" | "paymentBox" | "securedBy" | "payButton" | "whatsappFloat" | "leaveSurvey" | "preDispatch"> {
+function parseTrustSettings(input: Record<string, unknown>): Pick<ProductPageContent, "deliveryDates" | "buyNow" | "bagTrust" | "secureCheckout" | "securedBy" | "payButton" | "whatsappFloat" | "leaveSurvey" | "preDispatch"> {
   const d = DEFAULT_PRODUCT_PAGE;
-  const dates = obj(input.deliveryDates), sec = obj(input.securedBy), buy = obj(input.buyNow), bag = obj(input.bagTrust), secure = obj(input.secureCheckout), box = obj(input.paymentBox), pay = obj(input.payButton), wa = obj(input.whatsappFloat), leave = obj(input.leaveSurvey), contact = obj(leave.contact), photo = obj(input.preDispatch);
+  const dates = obj(input.deliveryDates), sec = obj(input.securedBy), buy = obj(input.buyNow), bag = obj(input.bagTrust), secure = obj(input.secureCheckout), pay = obj(input.payButton), wa = obj(input.whatsappFloat), leave = obj(input.leaveSurvey), contact = obj(leave.contact), photo = obj(input.preDispatch);
   const bagRow = obj(bag.delivery), tax = obj(bag.taxNote), save = obj(bag.youSave);
   const savedReasons = Array.isArray(leave.reasons) ? leave.reasons.map(obj) : [];
   const ls = d.leaveSurvey, lc = ls.contact;
@@ -114,7 +114,6 @@ function parseTrustSettings(input: Record<string, unknown>): Pick<ProductPageCon
       youSave: { show: bool(save.show, d.bagTrust.youSave.show), text: words(save.text, 80, d.bagTrust.youSave.text) },
     },
     secureCheckout: { show: bool(secure.show, d.secureCheckout.show), icon: icon(secure.icon, d.secureCheckout.icon), label: words(secure.label, 40, d.secureCheckout.label) },
-    paymentBox: { show: bool(box.show, d.paymentBox.show), icon: icon(box.icon, d.paymentBox.icon), title: words(box.title, 60, d.paymentBox.title), marks: text(box.marks, 150, d.paymentBox.marks), note: text(box.note, 300, d.paymentBox.note) },
     securedBy: { showOnProduct: bool(sec.showOnProduct, d.securedBy.showOnProduct), showOnCheckout: bool(sec.showOnCheckout, d.securedBy.showOnCheckout), icon: icon(sec.icon, d.securedBy.icon), text: text(sec.text, 60, d.securedBy.text), image: safeImage(sec.image), imageAlt: words(sec.imageAlt, 120, d.securedBy.imageAlt) },
     payButton: { label: words(pay.label, 40, d.payButton.label), icon: icon(pay.icon, d.payButton.icon) },
     whatsappFloat: { show: bool(wa.show, d.whatsappFloat.show), label: text(wa.label, 60, d.whatsappFloat.label), message: words(wa.message, 300, d.whatsappFloat.message), productMessage: words(wa.productMessage, 300, d.whatsappFloat.productMessage) },
