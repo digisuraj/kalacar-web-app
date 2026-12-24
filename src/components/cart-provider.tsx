@@ -26,6 +26,8 @@ type CartContextValue = {
   pairSaving: number;
   add: (id: string, variantId?: string, quantity?: number) => boolean;
   setQuantity: (key: string, quantity: number) => void;
+  /** Makes the bag hold exactly this many of a colour, whatever was there before. */
+  setExact: (id: string, variantId: string, quantity: number) => void;
   remove: (key: string) => void;
   changeColour: (key: string, variantId: string) => void;
   canAdd: (id: string, variantId?: string) => boolean;
@@ -181,6 +183,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return added || colour.stock > inCart(lines, id, colour.id, products);
   }, [products, colourOf, inCart, lines]);
 
+  const setExact = useCallback((id: string, variantId: string, quantity: number) => {
+    const product = products.find(item => item.id === id);
+    const colour = product && colourOf(product, variantId);
+    if (!product || !colour) return;
+    const wanted = Math.min(quantity, colour.stock), adding = wanted - inCart(lines, id, colour.id, products);
+    if (wanted < 1) return;
+    if (adding >= 1) trackShopEvent("add_to_cart", [{ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: adding }], { value: lineTotal(colour.price, adding, product.pairOffer) });
+    setLines(current => [...current.filter(line => line.id !== id || colourOf(product, line.variantId)?.id !== colour.id), { id, variantId: colour.id, quantity: wanted }]);
+  }, [products, colourOf, inCart, lines]);
+
   const setQuantity = useCallback((key: string, quantity: number) => {
     if (quantity <= 0) { setLines(current => current.filter(line => lineKey(line) !== key)); return; }
     setLines(current => current.map(line => {
@@ -225,8 +237,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return Boolean(colour) && inCart(lines, id, colour!.id, products) < colour!.stock;
     };
     const clear = () => setLines([]);
-    return { lines, resolved, count, subtotal, pairSaving, add, setQuantity, remove, changeColour, canAdd, colourOf, products, seedProducts, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
-  }, [lines, products, seedProducts, add, setQuantity, remove, changeColour, colourOf, inCart, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift]);
+    return { lines, resolved, count, subtotal, pairSaving, add, setExact, setQuantity, remove, changeColour, canAdd, colourOf, products, seedProducts, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
+  }, [lines, products, seedProducts, add, setExact, setQuantity, remove, changeColour, colourOf, inCart, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

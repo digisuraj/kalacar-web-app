@@ -105,7 +105,7 @@ Open pages once in the browser before running Playwright (the first dev compile 
   browser refreshes them from `/api/products`. Hostinger stops the server after 5 quiet minutes, so shop data
   is requested with `fetch-retry.ts`; `load-problem.tsx` reloads a page left open across a deploy.
 - "Buy 2" offer per product (`pair-offer.ts`, `pair-offer-card.tsx`): every two of the same colour cost the offer price. The card, bag, coupon preview
-  and `reserveOrder` all use `lineTotal`; the order keeps the full unit price and `pair_saving`. Price, words, icon and switch are in the product form.
+  and `reserveOrder` all use `lineTotal`; the order keeps the full unit price and `pair_saving`. Tapping the card sets the bag to exactly two of that colour and opens checkout. Price, words, icon and switch are in the product form.
 - Trust and checkout: trust strip (up to 4 items, reorderable), delivery dates by pincode above
   Add to bag, "Secured by" logos line, secure checkout title, saved/left checkouts, "Before you go"
   leaving survey with WhatsApp first (only on Back, at most once in 24 hours), floating WhatsApp button. All editable with switches.
