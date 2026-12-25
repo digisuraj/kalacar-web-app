@@ -112,7 +112,7 @@ Open pages once in the browser before running Playwright (the first dev compile 
 - Orders: Razorpay payment + webhook; only paid orders show in Orders, unpaid ones go to Checkouts;
   order sheet (called "Order reports" in the dashboard, with ad cost per month and net profit); WhatsApp orders entered by the owner; delete test orders; print label; Delhivery
   courier link; owner emails (new order, left checkout, test email); push alerts.
-- Tracking: Meta Pixel / Google tags (`tracking.ts`, `tracking-tags.tsx`). Paid orders are also sent to
+- Tracking: Meta Pixel / Google tags / Microsoft Clarity recordings (`tracking.ts`, `tracking-tags.tsx`). Anything that shows a customer's details needs `data-clarity-mask="true"`. Paid orders are also sent to
   Meta from the server (`meta-purchase.ts`, needs `META_CAPI_TOKEN`) with the same event ID as the Pixel,
   `purchase-<orderId>`, so Meta counts each sale once. Keep the two IDs identical.
 - **Checkout steps** (`journey.ts` in the browser, `checkout-step-rules.ts`, `checkout-steps.ts`, `api/checkout/step`): how far every visit gets, from the product page to paid, with empty boxes,

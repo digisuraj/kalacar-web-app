@@ -230,7 +230,7 @@ export default function AccountPanel() {
 
   return <main className="account-page">
     <header className="detail-header"><ShopLogo /><Link className="back-to-shop" href="/#catalogue"><ArrowLeft /> Continue shopping</Link></header>
-    <section className="account-content">
+    <section className="account-content" data-clarity-mask="true">
       <p className="eyebrow">KALACAR CUSTOMER ACCOUNT</p>
       <h1>{user ? `Namaste, ${user.name.split(" ")[0]}` : "Your orders, in one place."}</h1>
       <p className="account-lede">{user ? "Track your orders and manage your delivery addresses." : "Sign in to track your orders and save delivery addresses."}</p>
