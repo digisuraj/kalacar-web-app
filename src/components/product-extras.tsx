@@ -9,6 +9,7 @@ import { useSiteContent } from "@/components/site-content-provider";
 import { WHATSAPP_URL } from "@/components/policy-links";
 import type { StoreItem } from "@/data/catalogue";
 import { useViewerCount } from "@/lib/realtime-client";
+import { leadsToList } from "@/lib/shop-filter";
 import { productPath } from "@/lib/permalinks";
 
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
@@ -151,6 +152,7 @@ export function StickyBuyBar({ item, price, watch, onAdd, onBuy, disabled, inBag
 
 export function EndOfPageLink() {
   const { endLink } = useSiteContent().productPage;
-  if (!endLink.show) return null;
+  const { products } = useCart();
+  if (!endLink.show || (products.length < 2 && leadsToList(endLink.link))) return null;
   return <div className="end-of-page">{/^https:/.test(endLink.link) ? <a href={endLink.link} target="_blank" rel="noopener noreferrer">{endLink.label}</a> : <Link href={endLink.link}>{endLink.label}</Link>}</div>;
 }

@@ -20,3 +20,6 @@ export function listenForShopFilter(apply: (filter: ShopFilter) => void) {
   window.addEventListener(EVENT, onFilter);
   return () => window.removeEventListener(EVENT, onFilter);
 }
+
+/** A link to the list of murtis. With only one murti it would lead back to the same one, so those links are hidden until a second is added. */
+export const leadsToList = (link: string) => /^\/?#catalogue$/.test(link);

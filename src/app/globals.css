@@ -1719,3 +1719,19 @@ body { overflow-x: clip; }
 .detail-price .save-chip.pair-saving { background: var(--pair); color: var(--surface); }
 .bag-totals .pair-saving, .bag-totals .pair-saving span { color: var(--pair); font-weight: 600; }
 @media (max-width: 380px) { .pair-offer { padding: 0 11px; } .pair-offer-main { gap: 9px; } .pair-offer-photos > span { width: 42px; height: 42px; } }
+
+/* Phones: the product photos stay in one row, and the price sits right under the name, so both show without scrolling. */
+@media (max-width: 760px) {
+  .detail-breadcrumb.only-murti { display: none; }
+  .detail-breadcrumb.only-murti + .detail-layout { padding-top: 12px; }
+  .detail-layout { gap: 14px; }
+  .detail-thumbnails { flex-wrap: nowrap; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+  .detail-thumbnails::-webkit-scrollbar { display: none; }
+  .detail-thumbnails .detail-thumbnail { flex: 1 0 52px; width: auto; max-width: 84px; }
+  .detail-copy { display: flex; flex-direction: column; }
+  .detail-copy > .eyebrow { order: -4; margin-bottom: 6px; }
+  .detail-copy > h1 { order: -3; font-size: 28px; line-height: 1.15; }
+  .detail-copy > .detail-price { order: -2; margin: 6px 0 0; }
+  .detail-copy > .detail-tax-note { order: -1; margin: 0; }
+  .detail-copy > .buy-box { margin-top: 14px; }
+}

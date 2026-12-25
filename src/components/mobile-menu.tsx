@@ -47,11 +47,12 @@ export function MobileMenu() {
           <Search />
           <input type="search" placeholder="Search murtis" aria-label="Search murtis" value={query} onChange={event => setQuery(event.target.value)} enterKeyHint="search" />
         </form>
-        <nav className="mobile-menu-section" aria-label="Shop by category">
+        {/* Categories are for choosing between murtis: they appear by themselves once there are two. */}
+        {products.length > 1 && <nav className="mobile-menu-section" aria-label="Shop by category">
           <p>Shop by category</p>
           <button type="button" onClick={() => choose({ category: "All murtis", search: "" })}>All murtis</button>
           {categories.map(category => <button key={category} type="button" onClick={() => choose({ category, search: "" })}>{category}</button>)}
-        </nav>
+        </nav>}
         <div className="mobile-menu-section">
           <p>Your account</p>
           <Link href="/account" onClick={() => setOpen(false)}><UserCircle size={20} /> Account & orders</Link>
