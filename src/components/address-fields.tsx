@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { noteJourney } from "@/lib/journey";
 import { LocationPicker } from "@/components/location-picker";
 import type { LocationAddress } from "@/components/location-picker";
 
@@ -75,6 +76,7 @@ export function AddressFields({ value, onChange, idPrefix, showLabel = true }: {
     else setPinStatus(pin.length === 6 ? { pin, kind: "notfound", text: "PIN codes are 6 digits and don't start with 0." } : null);
   };
   const applyLocation = (found: LocationAddress) => {
+    if (idPrefix === "checkout") noteJourney("location");
     const next = { ...value };
     for (const key of ["address", "city", "state", "pincode"] as const) {
       if (!found[key]) continue;

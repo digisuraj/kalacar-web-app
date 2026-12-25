@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useSiteContent } from "@/components/site-content-provider";
+import { noteJourney } from "@/lib/journey";
 import { noteArrival, noteStep } from "@/lib/visit-source";
 import type { VisitStep } from "@/lib/visit-rules";
 
@@ -38,7 +39,7 @@ function send(event: ShopEvent, items: TrackedItem[], { orderId, value = items.r
 export function trackShopEvent(event: ShopEvent, items: TrackedItem[], extra: Extra = {}) {
   if (!items.length) return;
   const step = VISIT_STEP[event];
-  if (step) noteStep(step);
+  if (step) { noteStep(step); if (step !== "visit") noteJourney(step); }
   if (tags) send(event, items, extra); else waiting.push([event, items, extra]);
 }
 
@@ -95,7 +96,7 @@ export function TrackingTags() {
   // Which ad the shopper came from is noted even when no Meta or Google tags are saved.
   useEffect(() => {
     try { noteArrival(); } catch { /* counting must never break the shop */ }
-    const onClick = (event: MouseEvent) => { if (event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]')) noteStep("whatsapp"); };
+    const onClick = (event: MouseEvent) => { if (event.target instanceof Element && event.target.closest('a[href^="https://wa.me/"]')) { noteStep("whatsapp"); noteJourney("whatsapp"); } };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, []);

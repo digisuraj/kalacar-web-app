@@ -1,5 +1,7 @@
 import type { RowDataPacket } from "mysql2/promise";
 import { addressDb } from "@/lib/catalogue-db";
+import { listSteps } from "@/lib/checkout-steps";
+import { readRange, type Range } from "@/lib/checkout-step-rules";
 import { lineTotal } from "@/lib/pair-offer";
 import { listShopProducts } from "@/lib/shop-products";
 import { getProductPage } from "@/lib/site-content";
@@ -70,22 +72,30 @@ const PAID = new Set(["paid", "paid_after_cancel"]);
 const json = (value: unknown) => typeof value === "string" ? JSON.parse(value) as unknown : value;
 
 /**
- * The last 30 days of checkouts, newest first, each matched to an order from the same mobile number:
+ * Checkouts in the chosen days (the last 30 if none are chosen), newest first, each matched to an order from the same mobile number:
  * "paid", "unpaid" (an order was placed but not paid) or "none" (left before paying).
  */
-export async function listLeads() {
-  const db = await addressDb();
+export async function listLeads(range: Range = readRange(null, null)!) {
+  const db = await addressDb(), between = [range.fromSeconds, range.toSeconds];
   await addUnpaidOrdersAsLeads();
-  const [leads] = await db.query<LeadRow[]>("SELECT * FROM kalacar_checkout_leads WHERE updated_at > NOW() - INTERVAL 30 DAY ORDER BY updated_at DESC LIMIT 300");
-  const [orders] = await db.query<OrderRow[]>("SELECT id,phone,status,created_at FROM kalacar_orders WHERE created_at > NOW() - INTERVAL 31 DAY");
-  const [feedback] = await db.query<FeedbackRow[]>("SELECT * FROM kalacar_checkout_feedback WHERE created_at > NOW() - INTERVAL 30 DAY ORDER BY created_at DESC LIMIT 500");
+  const [leads] = await db.query<LeadRow[]>("SELECT * FROM kalacar_checkout_leads WHERE updated_at >= NOW() - INTERVAL ? SECOND AND updated_at < NOW() - INTERVAL ? SECOND ORDER BY updated_at DESC LIMIT 2000", between);
+  const [orders] = await db.query<OrderRow[]>("SELECT id,phone,status,created_at FROM kalacar_orders WHERE created_at > NOW() - INTERVAL ? SECOND", [range.fromSeconds + 3 * 86_400]);
+  const [feedback] = await db.query<FeedbackRow[]>("SELECT * FROM kalacar_checkout_feedback WHERE created_at >= NOW() - INTERVAL ? SECOND AND created_at < NOW() - INTERVAL ? SECOND ORDER BY created_at DESC LIMIT 2000", between);
+  const matched = leads.map(lead => {
+    const mine = orders.filter(order => mobileDigits(order.phone) === lead.phone && order.created_at.getTime() >= lead.created_at.getTime() - 3_600_000);
+    const paid = mine.find(order => PAID.has(order.status));
+    const order = paid ?? mine.sort((a, b) => b.created_at.getTime() - a.created_at.getTime())[0];
+    return { id: lead.id, name: lead.name, phone: lead.phone, email: lead.email, pincode: lead.pincode, items: json(lead.items), total: lead.total, contacted: Boolean(lead.contacted), createdAt: lead.created_at.toISOString(), updatedAt: lead.updated_at.toISOString(), outcome: paid ? "paid" : order ? "unpaid" : "none", orderId: order?.id ?? null };
+  });
+  // Extra detail only: if it can't be read, the checkouts still show.
+  const steps = await listSteps(range, new Set(matched.filter(lead => lead.outcome === "paid").map(lead => lead.id))).catch(() => null);
+  const byVisit = new Map(steps?.journeys.map(visit => [visit.id, visit]));
+  const named = new Set(matched.map(lead => lead.id));
   return {
-    leads: leads.map(lead => {
-      const mine = orders.filter(order => mobileDigits(order.phone) === lead.phone && order.created_at.getTime() >= lead.created_at.getTime() - 3_600_000);
-      const paid = mine.find(order => PAID.has(order.status));
-      const order = paid ?? mine.sort((a, b) => b.created_at.getTime() - a.created_at.getTime())[0];
-      return { id: lead.id, name: lead.name, phone: lead.phone, email: lead.email, pincode: lead.pincode, items: json(lead.items), total: lead.total, contacted: Boolean(lead.contacted), createdAt: lead.created_at.toISOString(), updatedAt: lead.updated_at.toISOString(), outcome: paid ? "paid" : order ? "unpaid" : "none", orderId: order?.id ?? null };
-    }),
+    leads: matched.map(lead => ({ ...lead, journey: byVisit.get(lead.id) ?? null })),
+    // Checkouts opened without a name and number, so there is no one to message.
+    unnamed: (steps?.journeys ?? []).filter(visit => !named.has(visit.id) && !visit.reached.includes("paid")).slice(0, 500),
+    steps: steps?.summary ?? null,
     feedback: feedback.map(row => ({ id: row.id, leadId: row.lead_id, reasons: json(row.reasons) as string[], other: row.other, source: row.source, createdAt: row.created_at.toISOString() })),
     // The owner's own words for each reason, as shoppers saw them.
     reasons: (await getProductPage().catch(() => DEFAULT_PRODUCT_PAGE)).leaveSurvey.reasons.map(({ key, label }) => ({ key, label })),

@@ -115,6 +115,8 @@ Open pages once in the browser before running Playwright (the first dev compile 
 - Tracking: Meta Pixel / Google tags (`tracking.ts`, `tracking-tags.tsx`). Paid orders are also sent to
   Meta from the server (`meta-purchase.ts`, needs `META_CAPI_TOKEN`) with the same event ID as the Pixel,
   `purchase-<orderId>`, so Meta counts each sale once. Keep the two IDs identical.
+- **Checkout steps** (`journey.ts` in the browser, `checkout-step-rules.ts`, `checkout-steps.ts`, `api/checkout/step`): how far every visit gets, from the product page to paid, with empty boxes,
+  payment failures and the app the shop was opened in. Table `kalacar_checkout_steps`, two years, never what was typed. Shown in the dashboard's Checkouts for any dates (`?from=&to=`). Nothing in checkout waits for it.
 - **Ad results** (which ad brings visitors, add to bag, orders): the visitor's ad comes from
   `utm_content` (or `?ad=`/`utm_campaign`), kept 7 days in localStorage, last ad wins. Saved in
   `kalacar_visits` and `kalacar_campaigns`; paid orders get `kalacar_orders.ad_code`. Code:

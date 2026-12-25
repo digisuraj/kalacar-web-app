@@ -6,6 +6,7 @@ import type { LeaveSurveySettings } from "@/data/site-content";
 import { SUPPORT_WHATSAPP, whatsappLink } from "@/data/support";
 import { CloseMark, PhoneIcon, WhatsappMark } from "@/components/icons";
 import { useSiteContent } from "@/components/site-content-provider";
+import { noteJourney } from "@/lib/journey";
 import { trackOtherEvent } from "@/components/tracking-tags";
 
 // Asked only when Back is pressed to leave, and at most once in 24 hours, wherever it comes up first (checkout or the shop).
@@ -70,7 +71,7 @@ export function LeaveSurvey({ enabled, leadId }: { enabled: boolean; leadId: str
   useEffect(() => {
     if (!on || shownRecently()) return;
     window.history.pushState({ ...window.history.state, kalacarLeaveGuard: true }, "");
-    const onBack = () => { if (shownRecently()) { window.history.back(); return; } markShown(); setAsking(true); };
+    const onBack = () => { noteJourney("back"); if (shownRecently()) { window.history.back(); return; } markShown(); setAsking(true); };
     window.addEventListener("popstate", onBack, { once: true });
     return () => window.removeEventListener("popstate", onBack);
   }, [on]);

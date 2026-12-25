@@ -1,5 +1,6 @@
 "use client";
 
+import { noteJourney } from "@/lib/journey";
 import { noteStep } from "@/lib/visit-source";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -53,7 +54,7 @@ export function WhatsappFloat() {
   const closeBubble = () => { setBubble(false); try { sessionStorage.setItem(BUBBLE_KEY, "1"); } catch { /* fine */ } };
   const open = () => {
     const product = onProduct ? document.querySelector("h1")?.textContent?.trim() : "";
-    noteStep("whatsapp");
+    noteStep("whatsapp"); noteJourney("whatsapp");
     window.open(whatsappLink(product ? setting.productMessage.replaceAll("{product}", product) : setting.message), "_blank", "noopener,noreferrer");
     closeBubble();
   };
