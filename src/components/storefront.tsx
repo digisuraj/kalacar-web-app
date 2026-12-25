@@ -73,7 +73,7 @@ export default function Storefront() {
         </Link>
 
         <nav className="header-nav" aria-label="Shop categories">
-          {categories.map(category => <a key={category} href="#catalogue" onClick={() => setActiveFilter(category)}>{category}</a>)}
+          {products.length > 1 && categories.map(category => <a key={category} href="#catalogue" onClick={() => setActiveFilter(category)}>{category}</a>)}
         </nav>
 
         <div className="header-tools">

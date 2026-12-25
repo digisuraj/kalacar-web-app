@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/cart-provider";
+import { leadsToList } from "@/lib/shop-filter";
 import { useSiteContent } from "@/components/site-content-provider";
 import { Stars, VideoRow } from "@/components/reviews";
 import { instagramLink, reviewSummary, videoEmbed } from "@/data/site-content";
@@ -56,7 +57,7 @@ function HeroSlideView({ slide, index, total, active, dark, onBuy }: { slide: He
       {slide.showDescription && slide.description && <p className="intro-copy">{slide.description}</p>}
       <div className="home-hero-buttons">
         {slide.buy.show && item && price && <button className="home-hero-buy" type="button" onClick={() => onBuy(item)}>{slide.buy.label}{slide.buy.showPrice && <> · {money(price.price)}</>}</button>}
-        {slide.explore.show && (/^https:/.test(explore) ? <a className="home-hero-explore" href={explore} target="_blank" rel="noopener noreferrer">{slide.explore.label}</a> : explore.startsWith("#") ? <a className="home-hero-explore" href={explore}>{slide.explore.label}</a> : <Link className="home-hero-explore" href={explore}>{slide.explore.label}</Link>)}
+        {slide.explore.show && (products.length > 1 || !leadsToList(explore)) && (/^https:/.test(explore) ? <a className="home-hero-explore" href={explore} target="_blank" rel="noopener noreferrer">{slide.explore.label}</a> : explore.startsWith("#") ? <a className="home-hero-explore" href={explore}>{slide.explore.label}</a> : <Link className="home-hero-explore" href={explore}>{slide.explore.label}</Link>)}
       </div>
     </div>
   </section>;

@@ -54,6 +54,8 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
   const showCount = productPage.stockCount.show;
   const colours = item.variants;
   const colour = colours.find(c => c.id === chosenId) ?? colours.find(c => c.stock > 0) ?? colours[0];
+  // With one murti there is nothing to browse, so links to the list are left out.
+  const several = products.length > 1;
   const gallery = colour?.gallery.length ? colour.gallery : item.gallery?.length ? item.gallery : [item.image];
   const shownImage = gallery[Math.min(imageIndex, gallery.length - 1)];
   const inCart = lines.filter(line => line.id === item.id && (line.variantId ?? colours[0]?.id) === colour?.id).reduce((sum, line) => sum + line.quantity, 0);
@@ -79,9 +81,9 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
 
   return <main className="product-page">
     {process.env.NODE_ENV === "development" && <p className="local-data-notice" role="note">Local development · Confirm this database product’s details, price, and stock before launch. Payments remain in test mode.</p>}
-    <header className="detail-header"><MobileMenu /><ShopLogo /><div className="detail-header-links"><Link className="account-link" href="/account" aria-label="Your account" title="Your account"><UserCircle size={20} /><span>Account</span></Link><CartLink /><Link className="back-to-shop" href="/#catalogue"><ArrowLeft /> Back to all murtis</Link></div></header>
+    <header className="detail-header"><MobileMenu /><ShopLogo /><div className="detail-header-links"><Link className="account-link" href="/account" aria-label="Your account" title="Your account"><UserCircle size={20} /><span>Account</span></Link><CartLink />{several && <Link className="back-to-shop" href="/#catalogue"><ArrowLeft /> Back to all murtis</Link>}</div></header>
     {/* "Murtis" opens the home catalogue on All murtis; the category opens it on that category. */}
-    <nav className="detail-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/#catalogue" onClick={event => { event.preventDefault(); requestShopFilter({ category: "All murtis", search: "" }, href => router.push(href)); }}>Murtis</Link><span>/</span><Link href="/#catalogue" onClick={event => { event.preventDefault(); requestShopFilter({ category: item.deity, search: "" }, href => router.push(href)); }}>{item.deity}</Link><span>/</span><span>{item.name}</span></nav>
+    <nav className={`detail-breadcrumb${several ? "" : " only-murti"}`} aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span>{several && <><Link href="/#catalogue" onClick={event => { event.preventDefault(); requestShopFilter({ category: "All murtis", search: "" }, href => router.push(href)); }}>Murtis</Link><span>/</span><Link href="/#catalogue" onClick={event => { event.preventDefault(); requestShopFilter({ category: item.deity, search: "" }, href => router.push(href)); }}>{item.deity}</Link><span>/</span></>}<span>{item.name}</span></nav>
     <section className="detail-layout">
       <div className="detail-gallery">
         <div className="detail-main-image">
