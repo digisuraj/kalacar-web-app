@@ -20,6 +20,7 @@ import { LeaveSurvey } from "@/components/leave-survey";
 import { FreeRows, PayLabel, SecuredBy, SecureCheckoutTitle, TaxNote, TrustLine, YouSave } from "@/components/trust";
 import { ArrowRight, BagIcon, External } from "@/components/icons";
 import { orderVisit } from "@/lib/visit-source";
+import { endJourney, journeyId, noteJourney } from "@/lib/journey";
 
 
 type SavedCheckout = { fingerprint: string; idempotencyKey: string; orderId: string; razorpayOrderId: string; amount: number };
@@ -27,7 +28,6 @@ const SAVED_CHECKOUT_KEY = "kalacar.pending-checkout.v1";
 // A new address being typed at checkout, kept for this tab only so a refresh or back/forward doesn't lose it.
 const ADDRESS_DRAFT_KEY = "kalacar.checkout-draft.v1";
 type AddressDraftStore = { customer: AddressDraft; saveAddress: boolean };
-const LEAD_KEY = "kalacar.checkout-lead";
 
 function readAddressDraft(): AddressDraftStore | null {
   try {
@@ -47,6 +47,9 @@ function readSavedCheckout(): SavedCheckout | null {
     return saved as SavedCheckout;
   } catch { return null; }
 }
+
+/** Why Razorpay says a payment failed, for the owner. */
+const noteFailed = (error?: { description?: string; reason?: string }) => noteJourney("failed", error?.description || error?.reason?.replaceAll("_", " ") || "Payment failed");
 
 /** Does the bag still hold the same items as the saved order? If not, paying the old order mustn't empty it. */
 function sameBag(fingerprint: string, lines: Array<{ id: string; variantId?: string }>) {
@@ -105,9 +108,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
   // One id per checkout visit, so typing more details updates the same saved checkout.
   useEffect(() => {
     if (step !== "checkout") return;
-    let id = "";
-    try { id = sessionStorage.getItem(LEAD_KEY) ?? ""; if (!id) { id = crypto.randomUUID(); sessionStorage.setItem(LEAD_KEY, id); } } catch { id = crypto.randomUUID(); }
-    setLeadId(id);
+    setLeadId(journeyId());
   }, [step]);
 
   // Once a name and mobile number are typed, the checkout is saved for the owner to follow up if it isn't paid.
@@ -123,6 +124,23 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
     }, 1200);
     return () => clearTimeout(timer);
   }, [step, leadId, customer.fullName, customer.phone, customer.pincode, orderEmail, resolved]);
+
+  // Which boxes are filled in (not what is in them), so the owner can see where people stop.
+  useEffect(() => {
+    if (step !== "checkout" || !resolved.length) return;
+    if (customer.fullName.trim().length >= 2) noteJourney("name");
+    if (customer.phone.replace(/\D/g, "").length >= 10) noteJourney("phone");
+    if (/^[1-9]\d{5}$/.test(customer.pincode)) noteJourney("pin");
+    if (customer.address.trim().length >= 8) noteJourney("address");
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(orderEmail)) noteJourney("email");
+  }, [step, resolved.length, customer.fullName, customer.phone, customer.pincode, customer.address, orderEmail]);
+  // Pay pressed with a box still empty or wrong: the browser marks each one; the first is noted by its label.
+  const lastMissing = useRef(0);
+  const onMissing = (event: FormEvent<HTMLFormElement>) => {
+    if (Date.now() - lastMissing.current < 300) return;
+    lastMissing.current = Date.now();
+    if (event.target instanceof Element) noteJourney("missing", event.target.closest("label")?.firstChild?.textContent ?? "");
+  };
 
   // Opening the checkout page, before Pay: lets ads and analytics see where shoppers drop off.
   const checkoutViewed = useRef(false);
@@ -182,8 +200,8 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
 
   /** With the bag emptied, the order-confirmed page opens. If the bag still holds other items, a notice shows instead. */
   function confirmPaid(message: string, bagCleared: boolean, orderId: string) {
+    noteJourney("paid"); endJourney();
     if (!bagCleared) { setNotice(message); return; }
-    try { sessionStorage.removeItem(LEAD_KEY); } catch { /* fine */ }
     setOpeningOrder(true);
     router.replace(`/order-confirmed?order=${encodeURIComponent(orderId)}`);
   }
@@ -249,6 +267,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
   async function retrySavedCheckout() {
     if (!savedCheckout?.orderId) return;
     const saved = savedCheckout;
+    noteJourney("retry");
     setBusy(true); setError("");
     const sameItems = sameBag(saved.fingerprint, lines);
     try {
@@ -271,12 +290,12 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
         handler: (payment) => void verifyPayment(retry.orderId, payment, sameItems),
         modal: {
           backdropclose: false, escape: false, handleback: false, confirm_close: true,
-          ondismiss: () => { setError("Payment window closed. Your order is kept for 1 hour: use Retry payment to pay, or Cancel order."); void syncSavedCheckout(saved, true, sameItems); },
+          ondismiss: () => { noteJourney("closed"); setError("Payment window closed. Your order is kept for 1 hour: use Retry payment to pay, or Cancel order."); void syncSavedCheckout(saved, true, sameItems); },
         },
       });
-      checkout.on("payment.failed", result => { setPaymentStatus("payment_failed"); setError(result.error?.description || "Payment failed. You can retry this order."); });
-      checkout.open();
-    } catch (retryError) { setError(retryError instanceof Error ? retryError.message : "Could not reopen payment."); }
+      checkout.on("payment.failed", result => { noteFailed(result.error); setPaymentStatus("payment_failed"); setError(result.error?.description || "Payment failed. You can retry this order."); });
+      checkout.open(); noteJourney("window");
+    } catch (retryError) { noteJourney("error", retryError instanceof Error ? retryError.message : "Could not reopen payment."); setError(retryError instanceof Error ? retryError.message : "Could not reopen payment."); }
     finally { setBusy(false); }
   }
 
@@ -297,10 +316,10 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
   }
 
   async function startCheckout(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    event.preventDefault(); setBusy(true); setError(""); setNotice(""); noteJourney("pay");
     trackShopEvent("begin_checkout", resolved.map(({ product, colour, line }) => ({ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: line.quantity })), { value: subtotal });
     try { await placeOrder(); }
-    catch (checkoutError) { setError(checkoutError instanceof Error ? checkoutError.message : "Could not start checkout."); }
+    catch (checkoutError) { noteJourney("error", checkoutError instanceof Error ? checkoutError.message : "Could not start checkout."); setError(checkoutError instanceof Error ? checkoutError.message : "Could not start checkout."); }
     finally { setBusy(false); }
   }
 
@@ -339,18 +358,18 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
       handler: (payment) => void verifyPayment(order.orderId, payment),
       modal: {
         backdropclose: false, escape: false, handleback: false, confirm_close: true,
-        ondismiss: () => { setError("Payment window closed. Your order is kept for 1 hour: use Retry payment to pay, or Cancel order."); void syncSavedCheckout(activeOrder, true); },
+        ondismiss: () => { noteJourney("closed"); setError("Payment window closed. Your order is kept for 1 hour: use Retry payment to pay, or Cancel order."); void syncSavedCheckout(activeOrder, true); },
       },
     });
-    checkout.on("payment.failed", result => setError(result.error?.description || "Payment failed. You can try again."));
-    checkout.open();
+    checkout.on("payment.failed", result => { noteFailed(result.error); setError(result.error?.description || "Payment failed. You can try again."); });
+    checkout.open(); noteJourney("window");
     trackShopEvent("add_payment_info", resolved.map(({ product, colour, line }) => ({ id: product.id, name: product.name, variant: colour.name, price: colour.price, quantity: line.quantity })), { value: order.amount / 100 });
   }
 
   const total = subtotal - discount + giftTotal;
   const items = resolved.map(({ product, colour, line }) => ({ id: product.id, variantId: colour.id, quantity: line.quantity }));
   const stockProblem = products.some(({ colour, quantity }) => colour.stock < quantity);
-  const signIn = () => router.push("/account?next=%2Fcheckout");
+  const signIn = () => { noteJourney("signin"); router.push("/account?next=%2Fcheckout"); };
   const rows = <>
     <SubtotalRows />
     {discount > 0 && <div className="cart-discount"><span>Coupon {coupon?.code}</span><span>−{money(discount)}</span></div>}
@@ -407,7 +426,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
         </div>
       </aside> : <aside className="bag-page-side">
         <h2>Delivery and payment</h2>
-        <form className="checkout-form bag-checkout" onSubmit={startCheckout}>
+        <form className="checkout-form bag-checkout" onSubmit={startCheckout} onInvalidCapture={onMissing}>
           <GiftChoice />
           {!accountLoaded ? <p className="demo-checkout-message" role="status">Loading…</p> : <>
             {account ? <p className="account-checkout-note">{updatesGoTo(account.email, customer.phone || account.phone)}</p> : <p className="guest-signin">Have an account? <button type="button" className="address-link" onClick={signIn}>Sign in</button> for saved addresses.</p>}
@@ -435,7 +454,7 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
               <label>Email<input type="email" required maxLength={190} autoComplete="email" inputMode="email" spellCheck={false} enterKeyHint="next" aria-describedby="guest-email-hint" value={guestEmail} onChange={e => setGuestEmail(e.target.value)} /></label>
               <p id="guest-email-hint" className="guest-email-hint">Your order confirmation and updates are sent here.</p>
             </div>}
-            <CouponBox items={items} giftWrap={Boolean(giftOffer && wantGift)} applied={coupon} disabled={busy} onChange={(next, message) => { setCoupon(next); setCouponNote(message ?? ""); }} />
+            <CouponBox items={items} giftWrap={Boolean(giftOffer && wantGift)} applied={coupon} disabled={busy} onChange={(next, message) => { if (next) noteJourney("coupon", next.code); setCoupon(next); setCouponNote(message ?? ""); }} />
             {couponNote && <p className="coupon-error" role="status">{couponNote}</p>}
           </>}
           {totals}

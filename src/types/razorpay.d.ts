@@ -24,7 +24,7 @@ export type RazorpayCheckoutOptions = {
 
 export type RazorpayCheckoutInstance = {
   open: () => void;
-  on: (event: string, callback: (response: { error?: { description?: string } }) => void) => void;
+  on: (event: string, callback: (response: { error?: { description?: string; reason?: string } }) => void) => void;
 };
 
 declare global {

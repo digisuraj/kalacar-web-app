@@ -171,6 +171,11 @@ async function initialize() {
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, lead_id CHAR(36) NULL, reasons JSON NOT NULL, other VARCHAR(300) NOT NULL DEFAULT '',
     source VARCHAR(20) NOT NULL DEFAULT '', created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY checkout_feedback_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  // How far each visit got on the way to paying. A random number and step names only, never what was typed.
+  await db.execute(`CREATE TABLE IF NOT EXISTS kalacar_checkout_steps (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, visit_id CHAR(36) NOT NULL, step VARCHAR(20) NOT NULL, detail VARCHAR(160) NOT NULL DEFAULT '',
+    app VARCHAR(20) NOT NULL DEFAULT '', device VARCHAR(12) NOT NULL DEFAULT '', noted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY checkout_steps_noted (noted_at), KEY checkout_steps_visit (visit_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   // Real customer reviews entered by the owner. A review with no product is for the shop in general.
   await db.execute(`CREATE TABLE IF NOT EXISTS kalacar_reviews (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, product_id VARCHAR(64) NULL, author VARCHAR(80) NOT NULL, city VARCHAR(80) NOT NULL DEFAULT '',
