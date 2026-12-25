@@ -3,13 +3,15 @@ import { addressDb } from "@/lib/catalogue-db";
 import { DEFAULT_TRACKING, MAX_GOOGLE_TAGS } from "@/data/site-content";
 import type { TrackingSettings } from "@/data/site-content";
 
-// Ad and analytics tags (Meta Pixel, Google tags), set in dashboard Settings and loaded on every shop page.
+// Ad and analytics tags (Meta Pixel, Google tags, Microsoft Clarity), set in dashboard Settings and loaded on every shop page.
 // Only IDs are saved, never pasted code, so a typo or a bad paste can't break or hijack the shop.
 const ROW = "tracking";
 const META_ID = /^\d{8,20}$/;
 const GOOGLE_ID = /^(GTM|G|AW|GT|DC)-[A-Z0-9]{4,15}$/;
 
-/** Accepts the ID itself or the whole code Meta/Google gave, and picks the IDs out of it. */
+const CLARITY_ID = /^[a-z0-9]{8,15}$/;
+
+/** Accepts the ID itself or the whole code Meta, Google or Clarity gave, and picks the IDs out of it. */
 export function parseTracking(input: unknown): { error: string } | { value: TrackingSettings } {
   const body = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const metaText = typeof body.metaPixelId === "string" ? body.metaPixelId.trim() : "";
@@ -21,7 +23,11 @@ export function parseTracking(input: unknown): { error: string } | { value: Trac
   if (!googleTagIds.length && leftover) return { error: "Google tag IDs look like GTM-KZJ27PVT, G-ABC123XYZ or AW-123456789." };
   if (googleTagIds.length > MAX_GOOGLE_TAGS) return { error: `Add up to ${MAX_GOOGLE_TAGS} Google tags.` };
   if (!googleTagIds.every(id => GOOGLE_ID.test(id))) return { error: "One of the Google tag IDs isn't valid." };
-  return { value: { metaPixelId, googleTagIds } };
+  const clarityText = typeof body.clarityId === "string" ? body.clarityId.trim() : "";
+  // The install code ends with (window, document, "clarity", "script", "<id>"); a project's address has the ID after /view/.
+  const clarityId = (clarityText.match(/["']script["']\s*,\s*["']([a-z0-9]+)["']/i)?.[1] ?? clarityText.match(/clarity\.(?:ms\/tag|microsoft\.com\/projects\/view)\/([a-z0-9]+)/i)?.[1] ?? clarityText).toLowerCase();
+  if (clarityId && !CLARITY_ID.test(clarityId)) return { error: "The Clarity project ID is about 10 small letters and numbers, like abcd12efgh." };
+  return { value: { metaPixelId, googleTagIds, clarityId, clarityOn: body.clarityOn !== false } };
 }
 
 export async function getTracking(): Promise<TrackingSettings> {

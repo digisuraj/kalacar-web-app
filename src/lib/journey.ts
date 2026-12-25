@@ -38,6 +38,8 @@ export function noteJourney(step: JourneyStep, detail = "") {
     if ((key && noted.has(key)) || sent >= MOST_PER_PAGE) return;
     if (key) noted.add(key);
     sent++;
+    // Names the moment in a Clarity recording, so the owner can pick out visits such as "failed". Only the step, never its detail.
+    (window as { clarity?: (...args: unknown[]) => void }).clarity?.("event", `checkout_${step}`);
     queue.push({ step, detail, at: Date.now() });
     if (!listening) {
       listening = true;

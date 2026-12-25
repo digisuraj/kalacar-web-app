@@ -429,9 +429,9 @@ export default function BagFlow({ step }: { step: "cart" | "checkout" }) {
         <form className="checkout-form bag-checkout" onSubmit={startCheckout} onInvalidCapture={onMissing}>
           <GiftChoice />
           {!accountLoaded ? <p className="demo-checkout-message" role="status">Loading…</p> : <>
-            {account ? <p className="account-checkout-note">{updatesGoTo(account.email, customer.phone || account.phone)}</p> : <p className="guest-signin">Have an account? <button type="button" className="address-link" onClick={signIn}>Sign in</button> for saved addresses.</p>}
+            {account ? <p className="account-checkout-note" data-clarity-mask="true">{updatesGoTo(account.email, customer.phone || account.phone)}</p> : <p className="guest-signin">Have an account? <button type="button" className="address-link" onClick={signIn}>Sign in</button> for saved addresses.</p>}
             {draftRestored && selectedAddress === "new" && <p className="draft-restored" role="status">We kept the address you were typing.<button type="button" className="address-link" onClick={() => { clearAddressDraft(); setDraftRestored(false); setCustomer(emptyAddress(account?.name, account?.phone)); }}>Clear it</button></p>}
-            {account && savedAddresses.length > 0 && <fieldset className="checkout-address-picker">
+            {account && savedAddresses.length > 0 && <fieldset className="checkout-address-picker" data-clarity-mask="true">
               <legend>Deliver to</legend>
               {savedAddresses.map(address => <label key={address.id} className={`address-card selectable${selectedAddress === address.id ? " selected" : ""}`}>
                 <input type="radio" name="delivery-address" checked={selectedAddress === address.id} onChange={() => { setSelectedAddress(address.id); setCustomer(toDraft(address)); }} />

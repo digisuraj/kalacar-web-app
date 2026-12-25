@@ -7,9 +7,10 @@ import { noteJourney } from "@/lib/journey";
 import { noteArrival, noteStep } from "@/lib/visit-source";
 import type { VisitStep } from "@/lib/visit-rules";
 
-// Loads the Meta Pixel and Google tags saved in dashboard Settings, once, on every shop page.
+// Loads the Meta Pixel, Google tags and Microsoft Clarity saved in dashboard Settings, once, on every shop page.
 type MetaPixel = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue: unknown[]; push: MetaPixel; loaded: boolean; version: string };
-declare global { interface Window { fbq?: MetaPixel; _fbq?: MetaPixel; dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void } }
+type Clarity = ((...args: unknown[]) => void) & { q?: unknown[] };
+declare global { interface Window { fbq?: MetaPixel; _fbq?: MetaPixel; dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; clarity?: Clarity } }
 
 export type TrackedItem = { id: string; name: string; variant?: string; price: number; quantity: number };
 type ShopEvent = "view_item" | "add_to_cart" | "view_checkout" | "begin_checkout" | "add_payment_info" | "purchase";
@@ -88,6 +89,15 @@ function startGoogleTags(ids: string[]) {
   for (const id of direct) window.gtag("config", id);
 }
 
+/** Microsoft Clarity records visits (taps, scrolling, pages) for the owner to watch. Calls wait in a queue until it arrives.
+ *  It never records what is typed in a box; places that show a customer's details carry data-clarity-mask="true". */
+function startClarity(id: string) {
+  if (window.clarity) return;
+  const clarity: Clarity = (...args: unknown[]) => { (clarity.q ??= []).push(args); };
+  window.clarity = clarity;
+  addScript(`https://www.clarity.ms/tag/${id}`);
+}
+
 export function TrackingTags() {
   const { tracking, ready } = useSiteContent();
   const pathname = usePathname();
@@ -100,16 +110,17 @@ export function TrackingTags() {
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, []);
-  const metaId = tracking?.metaPixelId ?? "", googleIds = (tracking?.googleTagIds ?? []).join(",");
+  const metaId = tracking?.metaPixelId ?? "", googleIds = (tracking?.googleTagIds ?? []).join(","), clarityId = tracking?.clarityOn ? tracking.clarityId : "";
   useEffect(() => {
     if (!ready || started.current) return;
     started.current = true; lastPath.current = pathname;
     const ids = googleIds ? googleIds.split(",") : [];
     if (metaId) startMetaPixel(metaId);
     if (ids.length) startGoogleTags(ids);
+    if (clarityId) startClarity(clarityId);
     startEvents({ meta: Boolean(metaId), gtm: ids.some(id => id.startsWith("GTM-")), gtag: ids.some(id => !id.startsWith("GTM-")) });
   // eslint-disable-next-line react-hooks/exhaustive-deps -- start once, when the settings first arrive
-  }, [ready, metaId, googleIds]);
+  }, [ready, metaId, googleIds, clarityId]);
   // Moving between pages doesn't reload the site, so Meta is told about each new page. Google tags see it themselves.
   useEffect(() => {
     if (!started.current || lastPath.current === pathname) return;

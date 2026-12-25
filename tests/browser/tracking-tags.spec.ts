@@ -37,6 +37,35 @@ const USER = { id: "u1", name: "Test Buyer", email: "buyer@example.test", phone:
 const ADDRESS = { id: "a1", isDefault: true, label: "Home", fullName: "Test Buyer", phone: "9876543210", address: "1 Temple Road", city: "Pune", state: "Maharashtra", landmark: "", instructions: "", pincode: "411001" };
 type Tracked = { meta: string[]; google: string[] };
 
+const clarity = (clarityOn: boolean) => content({ metaPixelId: "", googleTagIds: [], clarityId: "abcd12efgh", clarityOn });
+
+test("Clarity stays off when paused", async ({ page }) => {
+  await mockShop(page, { content: clarity(false) });
+  await page.goto("/");
+  await expect(page.locator("main").first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => "clarity" in window)).toBe(false);
+});
+
+test("Clarity loads, names checkout steps, and the customer's details are hidden from it", async ({ page }) => {
+  await mockShop(page, { user: USER, content: clarity(true) });
+  await page.route("**/api/account/addresses", route => route.fulfill({ json: { addresses: [ADDRESS] } }));
+  const loaded: string[] = [];
+  await page.route(/clarity\.ms/, route => { loaded.push(route.request().url()); return route.fulfill({ contentType: "text/javascript", body: "" }); });
+  // Text with the customer's details that sits outside every hidden part.
+  const showing = () => page.evaluate(words => [...document.body.querySelectorAll("*")].filter(node => !node.closest("script, style, [data-clarity-mask='true']") && [...node.childNodes].some(child => child.nodeType === 3 && words.some(word => child.textContent!.includes(word)))).map(node => node.outerHTML.slice(0, 160)), [USER.email, USER.phone, "Test Buyer", "1 Temple Road", "Namaste"]);
+  await page.goto("/account");
+  await expect(page.getByText(USER.email).first()).toBeVisible();
+  expect(await showing()).toEqual([]);
+  await page.goto("/products/krushna");
+  await page.locator(".product-buy-row, .detail-copy").getByRole("button", { name: "Buy now" }).first().click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByText("1 Temple Road").first()).toBeVisible();
+  expect(await showing()).toEqual([]);
+  expect(new Set(loaded)).toEqual(new Set(["https://www.clarity.ms/tag/abcd12efgh"]));
+  expect(await page.evaluate(() => (window as unknown as { clarity: { q: unknown[][] } }).clarity.q.map(args => args.join(" ")))).toEqual(expect.arrayContaining(["event checkout_bag", "event checkout_checkout"]));
+});
+
 test("shopping steps reach Meta and Google: view, add to bag, checkout, and one purchase with the paid amount", async ({ page }) => {
   const paid = { id: ORDER, createdAt: "2026-11-12T10:00:00Z", amount: 1798, status: "paid", email: USER.email, phone: USER.phone, address: "1 Temple Road", pincode: "411001", items: [{ id: "krushna", name: "Test Krushna", variant: "Gold", price: 999, quantity: 2 }] };
   await mockShop(page, { user: USER, orders: [paid], content: content({ metaPixelId: "4436512496660507", googleTagIds: ["GTM-KZJ27PVT"] }) });

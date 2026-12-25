@@ -154,8 +154,9 @@ export const LOGO_WIDTH = { min: 60, max: 320 };
 export const DEFAULT_LOGO = "/images/kalakar-logo.png";
 export const DEFAULT_BRAND: BrandSettings = { logo: "", width: 0, white: false };
 /** Ad and analytics tags on every shop page. Empty means none are loaded. */
-export type TrackingSettings = { metaPixelId: string; googleTagIds: string[] };
-export const DEFAULT_TRACKING: TrackingSettings = { metaPixelId: "", googleTagIds: [] };
+/** `clarityOn` pauses Microsoft Clarity (visit recordings) without losing its ID. */
+export type TrackingSettings = { metaPixelId: string; googleTagIds: string[]; clarityId: string; clarityOn: boolean };
+export const DEFAULT_TRACKING: TrackingSettings = { metaPixelId: "", googleTagIds: [], clarityId: "", clarityOn: true };
 export const MAX_GOOGLE_TAGS = 5;
 /** A link in the footer and the phone menu: a page on this site or an https address. */
 export type FooterLink = { label: string; link: string };

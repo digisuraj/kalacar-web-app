@@ -48,7 +48,10 @@ async function handlePATCH(request: Request) {
     catch { return NextResponse.json({ error: "Could not save settings." }, { status: 503 }); }
   }
   if (body?.tracking !== undefined) {
-    const tracking = parseTracking(body.tracking);
+    // A dashboard page opened before Clarity was added doesn't send it, so what is saved is kept.
+    const saved = await getTracking().catch(() => null);
+    if (!saved) return NextResponse.json({ error: "Could not save settings." }, { status: 503 });
+    const tracking = parseTracking({ clarityId: saved.clarityId, clarityOn: saved.clarityOn, ...(body.tracking as object | null) });
     if ("error" in tracking) return NextResponse.json({ error: tracking.error }, { status: 400 });
     try { await saveTracking(tracking.value); return NextResponse.json({ tracking: tracking.value }); }
     catch { return NextResponse.json({ error: "Could not save settings." }, { status: 503 }); }
