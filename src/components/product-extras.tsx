@@ -146,7 +146,7 @@ export function StickyBuyBar({ item, price, watch, onAdd, onBuy, disabled, inBag
     <span className="sticky-buy-image"><Image src={item.image} alt="" fill sizes="44px" /></span>
     <div className="sticky-buy-copy"><b>{item.name}</b><span>{money(price)}</span></div>
     <button className="sticky-add" type="button" disabled={disabled && !inBag} onClick={onAdd}>{disabled ? inBag ? "In your bag" : "Out of stock" : "Add to bag"}</button>
-    <button className="sticky-buy" type="button" disabled={disabled} onClick={onBuy}>Buy now</button>
+    <button className="sticky-buy" type="button" disabled={disabled && !inBag} onClick={onBuy}>Buy now</button>
   </div>;
 }
 

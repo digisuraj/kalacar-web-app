@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import type { ProductAccordion } from "@/data/catalogue";
 import { CouponError, applyCoupon } from "@/lib/coupons";
 import { slugify } from "@/lib/permalinks";
+import { fixSavedWords } from "@/lib/saved-words";
 import { sameInboxQuery } from "@/lib/email-address";
 import { indiaToday, readSheetSettings, type ManualOrderInput } from "@/lib/order-sheet-rules";
 
@@ -243,6 +244,8 @@ async function initialize() {
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   const [unslugged] = await db.query<(RowDataPacket & { id: string; name: string })[]>("SELECT id,name FROM kalacar_products WHERE slug IS NULL");
   for (const product of unslugged) await assignSlug(db, product.id, product.name, "");
+  // Wording corrections must never stop the shop from starting.
+  await fixSavedWords(db).catch(error => console.error("Saved words not corrected:", error instanceof Error ? error.message : "unknown error"));
 }
 
 type Runner = Pick<mysql.Pool, "execute"> | Pick<mysql.PoolConnection, "execute">;
