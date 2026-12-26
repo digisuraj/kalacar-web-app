@@ -1,0 +1,40 @@
+name: Temporary verification
+on:
+  push:
+    branches: [tmp/verify]
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mariadb:11
+        env: { MARIADB_ROOT_PASSWORD: probe, MARIADB_DATABASE: u480209824_temp_db, MARIADB_USER: u480209824_shreyasdamase, MARIADB_PASSWORD: probe }
+        ports: ["3306:3306"]
+        options: --health-cmd="healthcheck.sh --connect" --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: |
+          mkdir -p refresh; export TEST_BROWSER=$(which google-chrome)
+          npm ci > refresh/ci.txt 2>&1; echo "ci $?" > refresh/summary.txt
+          npx tsc --noEmit -p . > refresh/tsc.txt 2>&1; echo "tsc $?" >> refresh/summary.txt
+          npm run lint > refresh/lint.txt 2>&1; echo "lint $?" >> refresh/summary.txt
+          npm test > refresh/unit.txt 2>&1; echo "unit $?" >> refresh/summary.txt
+          cp probe/db.test.ts tests/unit/zz-db.test.ts
+          DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=u480209824_temp_db DB_USER=u480209824_shreyasdamase DB_PASSWORD=probe npx vitest run tests/unit/zz-db.test.ts > refresh/db.txt 2>&1; echo "db $?" >> refresh/summary.txt
+          rm tests/unit/zz-db.test.ts
+          npm run build > refresh/build.txt 2>&1; echo "build $?" >> refresh/summary.txt
+          npm start > refresh/server.txt 2>&1 &
+          for i in $(seq 30); do curl -s -o /dev/null http://localhost:3000/faq && break; sleep 2; done
+          npx playwright test > refresh/e2e.txt 2>&1; echo "e2e $?" >> refresh/summary.txt
+          npx playwright test one-murti > refresh/one.txt 2>&1; cp test-results/*.png refresh/
+          rm -rf test-results
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -- package-lock.json package.json next-env.d.ts tsconfig.json 2>/dev/null
+          git add -f refresh && git commit -m "Verification result" && git push
+        shell: bash {0}
