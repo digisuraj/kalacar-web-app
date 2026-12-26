@@ -1,0 +1,16 @@
+
+Running 10 tests using 2 workers
+
+  ✓   1 [desktop] › tests/browser/one-murti.spec.ts:10:1 › one murti: no categories or Explore buttons that lead back to it; they return with a second murti (2.2s)
+  -   3 [desktop] › tests/browser/one-murti.spec.ts:34:1 › phone: five photos stay in one row and the price shows without scrolling
+  ✓   2 [phone] › tests/browser/one-murti.spec.ts:10:1 › one murti: no categories or Explore buttons that lead back to it; they return with a second murti (2.9s)
+  ✓   5 [phone] › tests/browser/one-murti.spec.ts:34:1 › phone: five photos stay in one row and the price shows without scrolling (2.1s)
+  ✓   4 [desktop] › tests/browser/one-murti.spec.ts:52:1 › Buy now never doubles the bag: after Add to bag, and when pressed again (3.4s)
+  ✓   7 [desktop] › tests/browser/one-murti.spec.ts:81:1 › home shows the only murti once, in the big card; the list returns with a second murti (1.2s)
+  ✓   6 [phone] › tests/browser/one-murti.spec.ts:52:1 › Buy now never doubles the bag: after Add to bag, and when pressed again (3.3s)
+  ✓   8 [desktop] › tests/browser/one-murti.spec.ts:93:1 › opening and closing the bag before the shop has finished loading, or closing it twice, doesn't ask "Before you go" (2.1s)
+  ✓   9 [phone] › tests/browser/one-murti.spec.ts:81:1 › home shows the only murti once, in the big card; the list returns with a second murti (1.0s)
+  ✓  10 [phone] › tests/browser/one-murti.spec.ts:93:1 › opening and closing the bag before the shop has finished loading, or closing it twice, doesn't ask "Before you go" (1.7s)
+
+  1 skipped
+  9 passed (12.1s)
