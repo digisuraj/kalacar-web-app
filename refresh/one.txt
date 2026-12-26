@@ -1,0 +1,10 @@
+
+Running 4 tests using 2 workers
+
+  ✓  2 [desktop] › tests/browser/one-murti.spec.ts:10:1 › one murti: no categories or Explore buttons that lead back to it; they return with a second murti (1.9s)
+  -  3 [desktop] › tests/browser/one-murti.spec.ts:34:1 › phone: five photos stay in one row and the price shows without scrolling
+  ✓  1 [phone] › tests/browser/one-murti.spec.ts:10:1 › one murti: no categories or Explore buttons that lead back to it; they return with a second murti (2.4s)
+  ✓  4 [phone] › tests/browser/one-murti.spec.ts:34:1 › phone: five photos stay in one row and the price shows without scrolling (1.1s)
+
+  1 skipped
+  3 passed (4.2s)

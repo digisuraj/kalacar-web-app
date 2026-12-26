@@ -1,0 +1,64 @@
+
+> kalacar-app@0.1.0 start
+> next start
+
+▲ Next.js 16.5.3
+- Local:         http://localhost:3000
+- Network:       http://10.1.0.22:3000
+✓ Ready in 108ms
+✓ Running next.config.ts took 30ms
+⨯ internal image response failed for /placeholder.png 404
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+⨯ internal image response failed for /placeholder.png 404
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.
+Checkout steps not saved: Kalacar inventory database configuration is missing or outside the approved temporary database.

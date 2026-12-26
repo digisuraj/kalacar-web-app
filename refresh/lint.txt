@@ -1,0 +1,109 @@
+
+> kalacar-app@0.1.0 lint
+> eslint
+
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/probe/db.test.ts
+  3:10  warning  'listLeads' is defined but never used  @typescript-eslint/no-unused-vars
+  4:18  warning  'stepRoute' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/qa/lib.mjs
+  29:55  warning  Expected an assignment or function call and instead saw an expression  @typescript-eslint/no-unused-expressions
+  34:5   warning  'crashedWith' is assigned a value but never used                       @typescript-eslint/no-unused-vars
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/qa/suites/addresses.mjs
+  2:17  warning  'q' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/account-panel.tsx
+  118:24  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/account-panel.tsx:118:24
+  116 |     const params = new URLSearchParams(window.location.search);
+  117 |     const token = params.get("signin");
+> 118 |     if (!token) { void refresh(); return; }
+      |                        ^^^^^^^ Avoid calling setState() directly within an effect
+  119 |     const next = params.get("next");
+  120 |     window.history.replaceState(null, "", "/account");
+  121 |     void fetch("/api/auth/email-link", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })  react-hooks/set-state-in-effect
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/bag-flow.tsx
+  111:5  error    Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/bag-flow.tsx:111:5
+  109 |   useEffect(() => {
+  110 |     if (step !== "checkout") return;
+> 111 |     setLeadId(journeyId());
+      |     ^^^^^^^^^ Avoid calling setState() directly within an effect
+  112 |   }, [step]);
+  113 |
+  114 |   // Once a name and mobile number are typed, the checkout is saved for the owner to follow up if it isn't paid  react-hooks/set-state-in-effect
+  199:6  warning  React Hook useEffect has missing dependencies: 'savedCheckout' and 'syncSavedCheckout'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          react-hooks/exhaustive-deps
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/cart-provider.tsx
+  144:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/cart-provider.tsx:144:7
+  142 |     try {
+  143 |       const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+> 144 |       setLines(validLines(saved));
+      |       ^^^^^^^^ Avoid calling setState() directly within an effect
+  145 |     } catch {
+  146 |       localStorage.removeItem(STORAGE_KEY);
+  147 |     }  react-hooks/set-state-in-effect
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/theme-toggle.tsx
+  14:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/theme-toggle.tsx:14:5
+  12 |     const saved = window.localStorage.getItem("kalacar-theme");
+  13 |     const initial: Theme = saved === "dark" ? "dark" : "light";
+> 14 |     setTheme(initial);
+     |     ^^^^^^^^ Avoid calling setState() directly within an effect
+  15 |     document.documentElement.dataset.theme = initial;
+  16 |   }, []);
+  17 |  react-hooks/set-state-in-effect
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/whatsapp-float.tsx
+  46:74  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/runner/work/kalacar-web-app/kalacar-web-app/src/components/whatsapp-float.tsx:46:74
+  44 |   const waiting = !usePastBuyBox(onProduct && ready && setting.show, pathname) && onProduct;
+  45 |   useEffect(() => {
+> 46 |     if (!ready || !setting.show || !setting.label || quiet || waiting) { setBubble(false); return; }
+     |                                                                          ^^^^^^^^^ Avoid calling setState() directly within an effect
+  47 |     let closed = false;
+  48 |     try { closed = sessionStorage.getItem(BUBBLE_KEY) === "1"; } catch { /* storage blocked: show it */ }
+  49 |     if (closed) return;  react-hooks/set-state-in-effect
+
+✖ 11 problems (5 errors, 6 warnings)
+
