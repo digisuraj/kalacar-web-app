@@ -28,6 +28,7 @@ type CartContextValue = {
   setQuantity: (key: string, quantity: number) => void;
   /** Makes the bag hold exactly this many of a colour, whatever was there before. */
   setExact: (id: string, variantId: string, quantity: number) => void;
+  addUpTo: (id: string, variantId: string, quantity: number) => void;
   remove: (key: string) => void;
   changeColour: (key: string, variantId: string) => void;
   canAdd: (id: string, variantId?: string) => boolean;
@@ -80,9 +81,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setDrawerOpen(true);
   }, []);
   const closeDrawer = useCallback((leaveHistory = false) => {
+    // Closing twice quickly must step back only once, or the second step would leave the page.
+    const wasOpen = drawerRef.current;
     drawerRef.current = false;
     setDrawerOpen(false);
-    if (!leaveHistory && (window.history.state as { kalacarDrawer?: boolean } | null)?.kalacarDrawer) window.history.back();
+    if (wasOpen && !leaveHistory && (window.history.state as { kalacarDrawer?: boolean } | null)?.kalacarDrawer) window.history.back();
   }, []);
   useEffect(() => {
     const onHistory = () => { if (!(window.history.state as { kalacarDrawer?: boolean } | null)?.kalacarDrawer) { drawerRef.current = false; setDrawerOpen(false); } };
@@ -193,6 +196,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLines(current => [...current.filter(line => line.id !== id || colourOf(product, line.variantId)?.id !== colour.id), { id, variantId: colour.id, quantity: wanted }]);
   }, [products, colourOf, inCart, lines]);
 
+  /** For Buy now: makes sure at least this many are in the bag. Pressing it again, or after Add to bag, adds nothing more. */
+  const addUpTo = useCallback((id: string, variantId: string, quantity: number) => {
+    const product = products.find(item => item.id === id);
+    const colour = product && colourOf(product, variantId);
+    if (colour && inCart(lines, id, colour.id, products) < quantity) setExact(id, colour.id, quantity);
+  }, [products, colourOf, inCart, lines, setExact]);
+
   const setQuantity = useCallback((key: string, quantity: number) => {
     if (quantity <= 0) { setLines(current => current.filter(line => lineKey(line) !== key)); return; }
     setLines(current => current.map(line => {
@@ -237,8 +247,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return Boolean(colour) && inCart(lines, id, colour!.id, products) < colour!.stock;
     };
     const clear = () => setLines([]);
-    return { lines, resolved, count, subtotal, pairSaving, add, setExact, setQuantity, remove, changeColour, canAdd, colourOf, products, seedProducts, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
-  }, [lines, products, seedProducts, add, setExact, setQuantity, remove, changeColour, colourOf, inCart, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift]);
+    return { lines, resolved, count, subtotal, pairSaving, add, setExact, addUpTo, setQuantity, remove, changeColour, canAdd, colourOf, products, seedProducts, clear, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift };
+  }, [lines, products, seedProducts, add, setExact, addUpTo, setQuantity, remove, changeColour, colourOf, inCart, catalogueLoading, catalogueError, drawerOpen, openDrawer, closeDrawer, giftOffer, wantGift, setWantGift]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

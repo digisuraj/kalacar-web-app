@@ -99,10 +99,19 @@ export function SiteLeaveGuard() {
     try { armed = sessionStorage.getItem(SITE_ARMED) === "1"; } catch { return; }
     const fromOutside = !document.referrer || new URL(document.referrer).origin !== window.location.origin;
     if (armed || !fromOutside || shownRecently()) return;
-    try { sessionStorage.setItem(SITE_ARMED, "1"); } catch { return; }
-    // The arrival entry is marked; an extra entry is added on top. Coming back to the marked one means "leaving".
-    window.history.replaceState({ ...window.history.state, kalacarArrival: true }, "");
-    window.history.pushState({ ...window.history.state, kalacarArrival: false, kalacarSiteGuard: true }, "");
+    const arm = () => {
+      try { sessionStorage.setItem(SITE_ARMED, "1"); } catch { return; }
+      // The arrival entry is marked; an extra entry is added on top. Coming back to the marked one means "leaving".
+      window.history.replaceState({ ...window.history.state, kalacarArrival: true }, "");
+      window.history.pushState({ ...window.history.state, kalacarArrival: false, kalacarSiteGuard: true }, "");
+    };
+    const bagOpen = () => Boolean((window.history.state as { kalacarDrawer?: boolean } | null)?.kalacarDrawer);
+    if (!bagOpen()) { arm(); return; }
+    // The bag was opened before the shop finished loading: closing it isn't leaving, so wait until it is closed.
+    const start = window.location.pathname;
+    const afterBag = () => { if (bagOpen()) return; window.removeEventListener("popstate", afterBag); if (window.location.pathname === start) arm(); };
+    window.addEventListener("popstate", afterBag);
+    return () => window.removeEventListener("popstate", afterBag);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
   useEffect(() => {

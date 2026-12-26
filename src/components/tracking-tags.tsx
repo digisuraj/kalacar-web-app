@@ -95,7 +95,9 @@ function startClarity(id: string) {
   if (window.clarity) return;
   const clarity: Clarity = (...args: unknown[]) => { (clarity.q ??= []).push(args); };
   window.clarity = clarity;
-  addScript(`https://www.clarity.ms/tag/${id}`);
+  // Recordings start once the page has finished loading, so they never slow the first photo and price.
+  const load = () => addScript(`https://www.clarity.ms/tag/${id}`);
+  if (document.readyState === "complete") load(); else window.addEventListener("load", load, { once: true });
 }
 
 export function TrackingTags() {

@@ -53,6 +53,7 @@ export default function Storefront() {
     });
   }, [products, featured, selectedFilter, search]);
   const filtered = selectedFilter !== "All murtis" || Boolean(search.trim());
+  const onlyInSpotlight = !filtered && products.length === 1 && home.spotlight.show && home.spotlight.productId === products[0].id;
 
   return (
     <main className={settled ? "storefront" : "storefront content-pending"} id="top">
@@ -95,13 +96,14 @@ export default function Storefront() {
 
       <HomeHero />
       </div>
-      <ProductSpotlight />
+      {/* With one murti the big card above already shows it, so the list is left out; links to it land on the card. */}
+      {onlyInSpotlight ? <div id="catalogue"><ProductSpotlight /></div> : <ProductSpotlight />}
       <GoogleReviews onHome />
       <FirstLaunch />
       <ComingSoon />
       <Collections onChoose={setActiveFilter} />
 
-      {(section.show || filtered) && <section className="catalogue-section" id="catalogue" aria-labelledby="catalogue-title">
+      {((section.show && !onlyInSpotlight) || filtered) && <section className="catalogue-section" id="catalogue" aria-labelledby="catalogue-title">
         <div className="catalogue-heading">
           <div>
             {section.showEyebrow && section.eyebrow && <p className="eyebrow">{section.eyebrow}</p>}

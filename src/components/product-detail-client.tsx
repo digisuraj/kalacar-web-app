@@ -28,7 +28,7 @@ const savePercent = (price: number, regular: number) => regular > price ? Math.r
 
 /** `initialProduct` comes with the page, so the photo, price and Buy buttons are there at once. `initialColour` comes from ?colour= so a shared link (or "change" from the cart) opens that colour. */
 export default function ProductDetailClient({ slug, initialColour = "", initialProduct }: { slug: string; initialColour?: string; initialProduct?: StoreItem }) {
-  const { products, catalogueLoading, catalogueError, add, setExact, lines, openDrawer, canAdd } = useCart();
+  const { products, catalogueLoading, catalogueError, add, setExact, addUpTo, lines, openDrawer, canAdd } = useCart();
   const { productPage, reviews } = useSiteContent();
   const proof = useSocialProof(productPage.recentSales.show || productPage.soldThisWeek.show);
   const buyButtons = useRef<HTMLDivElement>(null);
@@ -74,8 +74,9 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
     : canBuy < 1 ? { tone: "low", text: showCount ? `All ${colour.stock} available ${colour.stock === 1 ? "is" : "are"} in your bag.` : "All available pieces are in your bag." }
     : !showCount ? { tone: "ok", text: "In stock" }
     : colour.stock - inCart <= productPage.lowStock.threshold ? { tone: "low", text: inCart > 0 ? `Only ${colour.stock - inCart} more available` : productPage.lowStock.text.replaceAll("{count}", String(colour.stock)) } : { tone: "ok", text: "In stock" };
-  // Add and Buy now only work for pieces not already in the bag; what's in the bag is reachable from the note below.
-  const buyNow = () => { if (canBuy < 1) return; add(item.id, colour.id, qty); router.push("/checkout"); };
+  // Pieces already in the bag count towards Buy now, so pressing it again (or after Add to bag) never doubles the order.
+  const canCheckout = canBuy > 0 || inCart > 0;
+  const buyNow = () => { if (!canCheckout) return; addUpTo(item.id, colour.id, qty); router.push("/checkout"); };
   // "Buy 2" always means two: pieces of this colour already in the bag count towards them, so it never becomes three.
   const buyPair = () => { setExact(item.id, colour.id, 2); router.push("/checkout"); };
 
@@ -87,7 +88,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
     <section className="detail-layout">
       <div className="detail-gallery">
         <div className="detail-main-image">
-          <Image key={shownImage} src={shownImage} alt={`${item.name}${colours.length > 1 ? ` in ${colour?.name}` : ""}`} fill priority sizes="(max-width: 760px) 100vw, 58vw" />
+          <Image key={shownImage} src={shownImage} alt={`${item.name}${colours.length > 1 ? ` in ${colour?.name}` : ""}`} fill priority fetchPriority={shownImage === gallery[0] ? "high" : undefined} sizes="(max-width: 760px) 100vw, 58vw" />
           {(item.badge || save > 0) && <div className="detail-image-badges">{item.badge && <span className="badge-chip">{item.badge}</span>}{save > 0 && <span className="badge-chip save">Save {save}%</span>}</div>}
         </div>
         {gallery.length > 1 && <div className="detail-thumbnails" role="group" aria-label={`${item.name} photos`}>{gallery.map((image, index) => <button type="button" className={`detail-thumbnail${image === shownImage ? " selected" : ""}`} key={image} aria-label={`Show photo ${index + 1}`} aria-pressed={image === shownImage} onClick={() => setImageIndex(index)}><Image src={image} alt="" fill sizes="120px" /></button>)}</div>}
@@ -129,7 +130,7 @@ export default function ProductDetailClient({ slug, initialColour = "", initialP
           {stockMessage.tone !== "out" && <DeliveryLine page={productPage} compact />}
           <div className="buy-buttons" ref={buyButtons}>
             <AddToBagButton id={item.id} variantId={colour?.id} quantity={qty} className="detail-add-button" label="Add to bag" item={item} />
-            <button type="button" className="buy-now-button" disabled={canBuy < 1} onClick={buyNow}><BuyNowLabel buyNow={productPage.buyNow} /></button>
+            <button type="button" className="buy-now-button" disabled={!canCheckout} onClick={buyNow}><BuyNowLabel buyNow={productPage.buyNow} /></button>
           </div>
           <SecuredBy secured={productPage.securedBy} place="product" />
           <TrustStrip strip={productPage.trustStrip} />

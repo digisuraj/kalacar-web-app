@@ -20,9 +20,9 @@ const cheapest = (item: StoreItem) => [...item.variants].filter(v => v.stock > 0
 
 /** Adds to the bag and opens it, without leaving the page. Asks for a colour first if there's a choice. */
 function useQuickBuy() {
-  const { add, canAdd, openDrawer } = useCart();
+  const { addUpTo, openDrawer } = useCart();
   const [choosing, setChoosing] = useState<StoreItem | null>(null);
-  const addAndOpen = (item: StoreItem, colourId: string) => { if (canAdd(item.id, colourId)) add(item.id, colourId, 1); openDrawer(); setChoosing(null); };
+  const addAndOpen = (item: StoreItem, colourId: string) => { addUpTo(item.id, colourId, 1); openDrawer(); setChoosing(null); };
   const start = (item: StoreItem) => {
     const available = item.variants.filter(v => v.stock > 0);
     if (available.length === 1) addAndOpen(item, available[0].id);
@@ -49,7 +49,7 @@ function HeroSlideView({ slide, index, total, active, dark, onBuy }: { slide: He
   const explore = slide.explore.link;
   const Title = index === 0 ? "h1" : "h2";
   return <section className={`home-hero${hasImage || dark ? " with-image" : ""}${hasImage && slide.desktopImage ? " has-wide" : ""}`} aria-labelledby={`hero-title-${index}`} aria-roledescription={total > 1 ? "slide" : undefined} aria-label={total > 1 ? `${index + 1} of ${total}` : undefined} aria-hidden={total > 1 && !active ? true : undefined} inert={total > 1 && !active ? true : undefined}>
-    {hasImage && <Image className="home-hero-image" src={slide.backgroundImage} alt="" fill priority={index === 0} sizes="100vw" />}
+    {hasImage && <Image className="home-hero-image" src={slide.backgroundImage} alt="" fill priority={index === 0} fetchPriority={index === 0 ? "high" : undefined} sizes="100vw" />}
     {hasImage && slide.desktopImage && <Image className="home-hero-wide" src={slide.desktopImage} alt="" fill priority={index === 0} sizes="(min-width: 901px) 100vw, 1px" />}
     <div className="home-hero-copy">
       {slide.showEyebrow && slide.eyebrow && <p className="eyebrow">{slide.eyebrow}</p>}
@@ -137,7 +137,7 @@ const WhatsAppIcon = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-
 export function ProductSpotlight() {
   const { home, reviews } = useSiteContent();
   const spot = home.spotlight;
-  const { products, add, canAdd } = useCart();
+  const { products, addUpTo } = useCart();
   const router = useRouter();
   const logo = useLogo();
   const item = spot?.show ? products.find(product => product.id === spot.productId) : undefined;
@@ -148,7 +148,7 @@ export function ProductSpotlight() {
   const available = item.variants.filter(colour => colour.stock > 0);
   const buyNow = () => {
     if (available.length !== 1) { router.push(productPath(item)); return; }
-    if (canAdd(item.id, available[0].id)) add(item.id, available[0].id, 1);
+    addUpTo(item.id, available[0].id, 1);
     router.push("/checkout");
   };
   return <section className="spotlight" aria-labelledby="spotlight-name">
